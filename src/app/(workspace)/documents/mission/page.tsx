@@ -153,7 +153,7 @@ export default function DocumentsMissionPage() {
   const [missionMonth, setMissionMonth] = useState('');
   const [missionPerson, setMissionPerson] = useState('');
   const [wrap, setWrap] = useState(false);
-  const [showMissionDetailColumns, setShowMissionDetailColumns] = useState(true);
+  const [hideMissionDetailColumns, setHideMissionDetailColumns] = useState(false);
   const [missionDefaults, setMissionDefaults] = useState<MissionDefaultValues>(initialMissionDefaults);
 
   const refresh = useCallback(async () => {
@@ -240,9 +240,9 @@ export default function DocumentsMissionPage() {
       return { ...field, sourceIndex };
     });
   }, [list]);
-  const visibleMissionColumns = showMissionDetailColumns
-    ? missionColumns
-    : missionColumns.filter(({ key }) => !missionDetailColumnKeys.has(key));
+  const visibleMissionColumns = hideMissionDetailColumns
+    ? missionColumns.filter(({ key }) => !missionDetailColumnKeys.has(key))
+    : missionColumns;
   const missionFieldValue = (row: string[], column: (typeof missionColumns)[number]) => {
     const sourceValue = column.sourceIndex === undefined ? '' : cellText(row[column.sourceIndex]);
     if (sourceValue) {
@@ -328,7 +328,7 @@ export default function DocumentsMissionPage() {
       <select aria-label="انتخاب سال" value={missionYear} onChange={(event) => setMissionYear(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب سال</option>{missionYears.map((year) => <option key={year} value={year}>{year}</option>)}</select>
       <select aria-label="انتخاب ماه" value={missionMonth} onChange={(event) => setMissionMonth(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب ماه</option>{missionMonths.map((month) => <option key={month} value={month}>{jalaliMonthNames[Number(month) - 1] ?? month}</option>)}</select>
       <select aria-label="انتخاب نفر" value={missionPerson} onChange={(event) => setMissionPerson(event.target.value)} className="h-9 max-w-44 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">همه نفرات</option>{missionPeople.map((person) => <option key={person} value={person}>{person}</option>)}</select>
-      <button type="button" aria-pressed={showMissionDetailColumns} aria-label={uiMessage(locale, showMissionDetailColumns ? 'missionHideDetailColumns' : 'missionShowDetailColumns')} title={uiMessage(locale, showMissionDetailColumns ? 'missionHideDetailColumns' : 'missionShowDetailColumns')} onClick={() => setShowMissionDetailColumns((visible) => !visible)} className={showMissionDetailColumns ? 'grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : 'grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:bg-background hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}><Columns3 size={17} aria-hidden="true" /></button>
+      <button type="button" aria-pressed={hideMissionDetailColumns} aria-label={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} title={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} onClick={() => setHideMissionDetailColumns((hidden) => !hidden)} className={hideMissionDetailColumns ? 'grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : 'grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:bg-background hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}><Columns3 size={17} aria-hidden="true" /></button>
     </>}
     wrap={{ label: 'نمایش متن کامل', singleLineLabel: 'نمایش تک‌خطی', pressed: wrap, onToggle: () => setWrap((value) => !value), disabled: !list }}
     download={{ label: uiMessage(locale, 'solarDownloadExcel'), onClick: () => downloadWorkbook(filteredRows), disabled: !list || loading }}
