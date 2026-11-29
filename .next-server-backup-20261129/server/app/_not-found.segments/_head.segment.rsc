@@ -1,6 +1,0 @@
-1:"$Sreact.fragment"
-2:I[97367,["/_next/static/chunks/3_-620v0l1-ke.js","/_next/static/chunks/1las5s4oo93r4.js","/_next/static/chunks/3j9ky570efn1n.js"],"ViewportBoundary"]
-3:I[97367,["/_next/static/chunks/3_-620v0l1-ke.js","/_next/static/chunks/1las5s4oo93r4.js","/_next/static/chunks/3j9ky570efn1n.js"],"MetadataBoundary"]
-4:"$Sreact.suspense"
-5:I[27201,["/_next/static/chunks/3_-620v0l1-ke.js","/_next/static/chunks/1las5s4oo93r4.js","/_next/static/chunks/3j9ky570efn1n.js"],"IconMark"]
-0:{"rsc":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L2",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L3",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Rahyar"}],["$","meta","1",{"name":"description","content":"سامانهٔ رهیار برای پایش سامانه‌های جاده‌ای و هماهنگی نگهداری"}],["$","link","2",{"rel":"icon","href":"/favicon.ico?favicon.31tgwmw909pdj.ico","sizes":"200x200","type":"image/x-icon"}],["$","link","3",{"rel":"icon","href":"/favicon.ico"}],["$","$L5","4",{}]]}]}]}],null]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"52TSBPI0w1-CaHTAKajaJ"}
