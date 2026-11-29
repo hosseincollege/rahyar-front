@@ -8,6 +8,10 @@ Rahyar's product areas are:
 - **Settings:** organization, member access and province assignments, roles, appearance, and product configuration.
 - **Development:** site visit analytics and controlled development data setup.
 
+## Default Windows server
+
+Unless a task explicitly targets local development or Vercel, requested Rahyar changes are meant for the Windows server at `https://rahyar-erp.ir`. Caddy routes the frontend to port `3115` and the API to `3116`; the frontend serves `.next-server`. GitHub pushes and Vercel builds do not update these running Windows services. Follow [the server workflow](agents/shared/server-workflow.md) and verify the public site after deployment.
+
 ## Run locally
 
 ```bash

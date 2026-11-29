@@ -26,7 +26,7 @@ export function HeaderProvinceSelector({ userId, embedded = false }: { userId?: 
   const isDemoUser = currentUser?.role?.trim().toUpperCase() === 'DEMO_USER';
   const [province, setProvince] = useState('all');
   const provinceRef = useRef(province);
-  provinceRef.current = province;
+  useEffect(() => { provinceRef.current = province; }, [province]);
   const [offices, setOffices] = useState<Array<{ id: string; name: string }>>([]);
   const [access, setAccess] = useState<RahcomAccess | null>(null);
   const [loaded, setLoaded] = useState(false);

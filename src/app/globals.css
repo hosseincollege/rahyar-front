@@ -132,6 +132,20 @@ table tbody > tr:nth-child(even) > td:not([colspan]) {
   line-height: 20px !important;
 }
 
+.rahcom-sticky-table.rahcom-inventory-table thead th {
+  height: 38px;
+  padding-block: 0 !important;
+}
+
+.rahcom-sticky-table.rahcom-inventory-table tbody > tr > td:not([colspan]) {
+  padding-block: 2px !important;
+}
+
+.rahcom-sticky-table.rahcom-inventory-table tbody > tr > td:last-child button {
+  height: 28px;
+  padding-block: 0;
+}
+
 .rahcom-systems-table tbody > tr > td:nth-child(4),
 .rahcom-systems-table tbody > tr > td:nth-child(6),
 .rahcom-systems-table tbody > tr > td:nth-child(9),
@@ -1330,6 +1344,15 @@ svg {
 }
 
 @media (min-width: 768px) {
+  .erp-app-shell .erp-sidebar-drawer > div:first-child .sidebar-module-icon--collapsed {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    flex: 0 0 38px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
   .erp-sidebar-drawer {
     visibility: visible !important;
     transform: none !important;
@@ -1694,6 +1717,12 @@ html.dark .leaflet-tooltip.rahcom-system-code-tooltip {
   color: var(--primary);
 }
 
+.rahcom-popup-actions button:focus-visible,
+.rahcom-popup-actions > a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .rahcom-popup-basics .rahcom-popup-copy {
   border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
   color: var(--primary);
@@ -1810,9 +1839,9 @@ html.dark .leaflet-tooltip.rahcom-system-code-tooltip {
   line-height: 14px !important;
 }
 
-.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(1),
 .rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(4),
-.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(5),
-.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(7) {
+.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(7),
+.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(8),
+.rahcom-sticky-table.rahcom-invoices-wrap tbody > tr > td:nth-child(10) {
   white-space: nowrap !important;
 }

@@ -345,6 +345,7 @@ export function Sidebar({
                 onClick={() => handleSelectModule(item)}
                 className={`
                   sidebar-nav-item relative flex w-full items-center rounded-xl p-2.5 text-start transition-all duration-200 cursor-pointer
+                  ${isMainCollapsed ? 'sidebar-module-icon--collapsed' : ''}
                   ${
                     isSelected
                       ? 'sidebar-nav-item--active sidebar-module-selected sidebar-primary-module-selected bg-[var(--primary)] font-medium shadow-lg shadow-[var(--primary)]/20'
@@ -438,8 +439,8 @@ export function Sidebar({
           </div>
         ) : activeGroup ? (
           /* ???? ???: ????????? ????? ?????? ??? */
-          <div className="flex min-h-0 flex-1 flex-col">
-            <h2 className={`shrink-0 overflow-hidden border-b text-sm font-bold transition-[max-height,opacity,transform,margin,padding,color,border-color] duration-200 ease-out motion-reduce:transition-none ${isMainCollapsed ? 'mb-2 border-[var(--border)] pb-0 md:max-h-12 md:translate-y-0 md:opacity-100' : 'mb-2 border-[var(--border)] pb-0 md:mb-0 md:max-h-0 md:translate-y-1 md:border-transparent md:opacity-0'} ${isModuleLandingActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'}`}>
+          <div className={`flex min-h-0 flex-1 flex-col ${isMainCollapsed ? '-mt-2' : ''}`}>
+            <h2 className={`shrink-0 overflow-hidden border-b text-sm font-bold transition-[max-height,opacity,transform,margin,padding,color,border-color] duration-200 ease-out motion-reduce:transition-none ${isMainCollapsed ? 'mb-2 border-[var(--border-strong)] pb-0 md:max-h-12 md:translate-y-0 md:opacity-100' : 'mb-2 border-[var(--border)] pb-0 md:mb-0 md:max-h-0 md:translate-y-1 md:border-transparent md:opacity-0'} ${isModuleLandingActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'}`}>
               <Link
                 href={activeGroup.href}
                 onClick={() => { setOptimisticPath({ sourcePath: pathname, targetPath: activeGroup.href }); onMobileClose?.(); }}

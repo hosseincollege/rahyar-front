@@ -216,8 +216,11 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
   const [aggregateSetOperation, setAggregateSetOperation] = useState<'union' | 'intersection'>('union');
   const [aggregateSources, setAggregateSources] = useState({ traffic: true, road: true, solar: true, tickets: true });
   useEffect(() => {
-    const savedOperation = window.localStorage.getItem('rahcom-aggregate-operation');
-    if (savedOperation === 'union' || savedOperation === 'intersection') setAggregateSetOperation(savedOperation);
+    const frame = window.requestAnimationFrame(() => {
+      const savedOperation = window.localStorage.getItem('rahcom-aggregate-operation');
+      if (savedOperation === 'union' || savedOperation === 'intersection') setAggregateSetOperation(savedOperation);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
   const updateAggregateSetOperation = (operation: 'union' | 'intersection') => {
     setAggregateSetOperation(operation);

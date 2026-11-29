@@ -1,0 +1,423 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    },
+    {
+      "source": "/dashboard/notifications",
+      "destination": "/dashboard/events",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/dashboard/notifications(?:/)?$"
+    },
+    {
+      "source": "/dashboard/messages",
+      "destination": "/dashboard/events?tab=announcements",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/dashboard/messages(?:/)?$"
+    },
+    {
+      "source": "/dashboard/history",
+      "destination": "/dashboard/events?tab=history",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/dashboard/history(?:/)?$"
+    },
+    {
+      "source": "/dashboard/activity",
+      "destination": "/dashboard/events?tab=activity",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/dashboard/activity(?:/)?$"
+    },
+    {
+      "source": "/supply",
+      "destination": "/commerce",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/supply(?:/)?$"
+    },
+    {
+      "source": "/supply/:path*",
+      "destination": "/commerce/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/supply(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/commercial/:path*",
+      "destination": "/commerce/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/commercial(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/hr/:path*",
+      "destination": "/human-resources/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/hr(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/tickets/:path*",
+      "destination": "/support/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/tickets(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/crm",
+      "destination": "/commerce",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/crm(?:/)?$"
+    },
+    {
+      "source": "/crm/sales",
+      "destination": "/commerce/sales",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/crm/sales(?:/)?$"
+    },
+    {
+      "source": "/inventory",
+      "destination": "/commerce/inventory",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/inventory(?:/)?$"
+    },
+    {
+      "source": "/inventory/purchasing",
+      "destination": "/commerce/purchasing",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/inventory/purchasing(?:/)?$"
+    },
+    {
+      "source": "/purchases",
+      "destination": "/commerce/purchasing",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/purchases(?:/)?$"
+    },
+    {
+      "source": "/sales",
+      "destination": "/commerce/sales",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/sales(?:/)?$"
+    },
+    {
+      "source": "/analysis",
+      "destination": "/statistics",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/analysis(?:/)?$"
+    },
+    {
+      "source": "/reports",
+      "destination": "/statistics/reports",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/reports(?:/)?$"
+    },
+    {
+      "source": "/reports/:path*",
+      "destination": "/statistics/reports/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/reports(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/business-intelligence",
+      "destination": "/statistics/business-intelligence",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/business-intelligence(?:/)?$"
+    },
+    {
+      "source": "/business-intelligence/:path*",
+      "destination": "/statistics/business-intelligence/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/business-intelligence(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/api/provinces/isfahan/inventory-requests/backup",
+      "regex": "^/api/provinces/isfahan/inventory\\-requests/backup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/provinces/isfahan/inventory\\-requests/backup(?:/)?$"
+    },
+    {
+      "page": "/api/provinces/isfahan/invoices/backup",
+      "regex": "^/api/provinces/isfahan/invoices/backup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/provinces/isfahan/invoices/backup(?:/)?$"
+    },
+    {
+      "page": "/api/provinces/isfahan/missions/backup",
+      "regex": "^/api/provinces/isfahan/missions/backup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/provinces/isfahan/missions/backup(?:/)?$"
+    },
+    {
+      "page": "/api/provinces/isfahan/sites",
+      "regex": "^/api/provinces/isfahan/sites(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/provinces/isfahan/sites(?:/)?$"
+    },
+    {
+      "page": "/api/provinces/isfahan/systems",
+      "regex": "^/api/provinces/isfahan/systems(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/provinces/isfahan/systems(?:/)?$"
+    },
+    {
+      "page": "/api/rahcom/bill-identifiers",
+      "regex": "^/api/rahcom/bill\\-identifiers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/rahcom/bill\\-identifiers(?:/)?$"
+    },
+    {
+      "page": "/api/rahcom/road-list-prompt",
+      "regex": "^/api/rahcom/road\\-list\\-prompt(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/rahcom/road\\-list\\-prompt(?:/)?$"
+    },
+    {
+      "page": "/development",
+      "regex": "^/development(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/development(?:/)?$"
+    },
+    {
+      "page": "/development/account-switching",
+      "regex": "^/development/account\\-switching(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/development/account\\-switching(?:/)?$"
+    },
+    {
+      "page": "/development/site-visits",
+      "regex": "^/development/site\\-visits(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/development/site\\-visits(?:/)?$"
+    },
+    {
+      "page": "/development/test-data",
+      "regex": "^/development/test\\-data(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/development/test\\-data(?:/)?$"
+    },
+    {
+      "page": "/documents",
+      "regex": "^/documents(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/documents(?:/)?$"
+    },
+    {
+      "page": "/documents/mission",
+      "regex": "^/documents/mission(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/documents/mission(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/rahcom",
+      "regex": "^/rahcom(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom(?:/)?$"
+    },
+    {
+      "page": "/rahcom/actions",
+      "regex": "^/rahcom/actions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/actions(?:/)?$"
+    },
+    {
+      "page": "/rahcom/aggregate",
+      "regex": "^/rahcom/aggregate(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/aggregate(?:/)?$"
+    },
+    {
+      "page": "/rahcom/bill-identifiers",
+      "regex": "^/rahcom/bill\\-identifiers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/bill\\-identifiers(?:/)?$"
+    },
+    {
+      "page": "/rahcom/daily-traffic",
+      "regex": "^/rahcom/daily\\-traffic(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/daily\\-traffic(?:/)?$"
+    },
+    {
+      "page": "/rahcom/data",
+      "regex": "^/rahcom/data(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/data(?:/)?$"
+    },
+    {
+      "page": "/rahcom/inventory",
+      "regex": "^/rahcom/inventory(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/inventory(?:/)?$"
+    },
+    {
+      "page": "/rahcom/invoices",
+      "regex": "^/rahcom/invoices(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/invoices(?:/)?$"
+    },
+    {
+      "page": "/rahcom/map",
+      "regex": "^/rahcom/map(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/map(?:/)?$"
+    },
+    {
+      "page": "/rahcom/road-list",
+      "regex": "^/rahcom/road\\-list(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/road\\-list(?:/)?$"
+    },
+    {
+      "page": "/rahcom/sites",
+      "regex": "^/rahcom/sites(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/sites(?:/)?$"
+    },
+    {
+      "page": "/rahcom/solar-daily",
+      "regex": "^/rahcom/solar\\-daily(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/solar\\-daily(?:/)?$"
+    },
+    {
+      "page": "/rahcom/systems",
+      "regex": "^/rahcom/systems(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/systems(?:/)?$"
+    },
+    {
+      "page": "/rahcom/tickets",
+      "regex": "^/rahcom/tickets(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/rahcom/tickets(?:/)?$"
+    },
+    {
+      "page": "/register",
+      "regex": "^/register(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/register(?:/)?$"
+    },
+    {
+      "page": "/settings",
+      "regex": "^/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings(?:/)?$"
+    },
+    {
+      "page": "/settings/accounts",
+      "regex": "^/settings/accounts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/accounts(?:/)?$"
+    },
+    {
+      "page": "/settings/announcements",
+      "regex": "^/settings/announcements(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/announcements(?:/)?$"
+    },
+    {
+      "page": "/settings/company",
+      "regex": "^/settings/company(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/company(?:/)?$"
+    },
+    {
+      "page": "/settings/general",
+      "regex": "^/settings/general(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/general(?:/)?$"
+    },
+    {
+      "page": "/settings/modules",
+      "regex": "^/settings/modules(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/modules(?:/)?$"
+    },
+    {
+      "page": "/settings/organization",
+      "regex": "^/settings/organization(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/organization(?:/)?$"
+    },
+    {
+      "page": "/settings/projects",
+      "regex": "^/settings/projects(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/projects(?:/)?$"
+    },
+    {
+      "page": "/settings/rahcom-data",
+      "regex": "^/settings/rahcom\\-data(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/rahcom\\-data(?:/)?$"
+    },
+    {
+      "page": "/settings/roles",
+      "regex": "^/settings/roles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings/roles(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

@@ -670,6 +670,8 @@ export type UiMessage =
   | "hrTripSaveFailed"
   | "hrRequestsLeave"
   | "hrRequestsMission"
+  | "missionHideDetailColumns"
+  | "missionShowDetailColumns"
   | "hrTripDuration"
   | "hrRequestStatusCancelled"
   | "hrLeaveReason"

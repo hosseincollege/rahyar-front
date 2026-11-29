@@ -518,7 +518,7 @@ export function RahcomBillIdentifiers() {
     {!loading && loadFailed && <p role="alert" className="shrink-0 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{uiMessage(locale, 'rahcomBillIdentifiersLoadFailed')}</p>}
     {!loading && !loadFailed && !workbook?.headers.length && <p className="shrink-0 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{uiMessage(locale, 'rahcomBillIdentifiersEmpty')}</p>}
     {!loading && Boolean(workbook?.headers.length) && rows.length === 0 && <p className="shrink-0 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{query.trim() ? uiMessage(locale, 'rahcomBillIdentifiersNoResults') : uiMessage(locale, 'rahcomBillIdentifiersEmpty')}</p>}
-    {!loading && Boolean(workbook?.headers.length) && rows.length > 0 && <RahcomTableFrame className="rahcom-traffic-table-frame" viewportClassName="w-max min-w-full">
+    {!loading && Boolean(workbook?.headers.length) && rows.length > 0 && <RahcomTableFrame className="rahcom-traffic-table-frame w-full min-w-0 max-w-full" viewportClassName="rahcom-contained-table-scroll w-full min-w-0 max-w-full">
         <DataTable className="rahcom-sticky-table rahcom-bill-identifiers-table w-full min-w-max text-sm">
           <thead className="bg-muted/50"><tr>{displayColumns.map(({ header, index }) => {
             const normalizedHeader = normalizeBillHeader(header);

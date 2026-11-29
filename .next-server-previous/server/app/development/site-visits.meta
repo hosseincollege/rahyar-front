@@ -1,0 +1,17 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(workspace)/layout,_N_T_/(workspace)/development/layout,_N_T_/(workspace)/development/site-visits/layout,_N_T_/(workspace)/development/site-visits/page,_N_T_/development/site-visits"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/!KHdvcmtzcGFjZSk/development/site-visits/__PAGE__",
+    "/!KHdvcmtzcGFjZSk/development/site-visits",
+    "/!KHdvcmtzcGFjZSk/development",
+    "/!KHdvcmtzcGFjZSk",
+    "/_index",
+    "/_head"
+  ]
+}

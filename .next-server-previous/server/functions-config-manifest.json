@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/provinces/isfahan/inventory-requests/backup": {},
+    "/api/provinces/isfahan/invoices/backup": {},
+    "/api/provinces/isfahan/missions/backup": {},
+    "/api/provinces/isfahan/sites": {},
+    "/api/provinces/isfahan/systems": {},
+    "/api/rahcom/bill-identifiers": {},
+    "/api/rahcom/road-list-prompt": {}
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { FileText, Info, Paperclip } from 'lucide-react';
+import { FileText, Images } from 'lucide-react';
 import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
 import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
 import { RahcomTableCount } from '@/components/rahcom/table';
@@ -13,6 +13,15 @@ import { uiMessage } from '@/lib/ui-messages';
 import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { RahcomInvoiceAttachments } from './rahcom-invoice-attachments';
 import { getAccessToken } from '@/lib/api-client';
+
+const jalaliMonthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+
+function parseInvoiceDate(value: string) {
+  const normalized = value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) >= 0x06f0 ? digit.charCodeAt(0) - 0x06f0 : digit.charCodeAt(0) - 0x0660));
+  const match = normalized.match(/(\d{3,4})\s*[\/-]\s*(\d{1,2})[\/-]?\s*(\d{1,2})/);
+  if (!match) return null;
+  return { year: match[1].length === 3 ? `1${match[1]}` : match[1], month: String(Number(match[2])).padStart(2, '0') };
+}
 
 function normalizeSearch(value: string) {
   return value.trim().normalize('NFKC').toLocaleLowerCase('fa')
@@ -30,6 +39,9 @@ export default function RahcomInvoicesPage() {
   const [canManageInvoices, setCanManageInvoices] = useState(false);
   const [activeInvoice, setActiveInvoice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [invoiceYear, setInvoiceYear] = useState('');
+  const [invoiceMonth, setInvoiceMonth] = useState('');
+  const [invoicePerson, setInvoicePerson] = useState('');
   const [wrapTableText, setWrapTableText] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,11 +71,22 @@ export default function RahcomInvoicesPage() {
     return () => { active = false; };
   }, [locale]);
 
+  const headers = invoiceList?.headers ?? [];
+  const invoiceDateIndex = useMemo(() => headers.findIndex((header) => normalizeSearch(header).includes(normalizeSearch('تاریخ سند'))), [headers]);
+  const invoicePersonIndex = useMemo(() => headers.findIndex((header) => normalizeSearch(header).includes(normalizeSearch('ذی‌نفع'))), [headers]);
+  const invoiceYears = useMemo(() => [...new Set((invoiceList?.rows ?? []).map((row) => parseInvoiceDate(invoiceDateIndex >= 0 ? row[invoiceDateIndex] ?? '' : '')?.year).filter((year): year is string => Boolean(year)))].sort((a, b) => b.localeCompare(a)), [invoiceList, invoiceDateIndex]);
+  const invoiceMonths = useMemo(() => [...new Set((invoiceList?.rows ?? []).map((row) => parseInvoiceDate(invoiceDateIndex >= 0 ? row[invoiceDateIndex] ?? '' : '')).filter((date): date is { year: string; month: string } => Boolean(date) && (!invoiceYear || date!.year === invoiceYear)).map((date) => date.month))].sort(), [invoiceList, invoiceDateIndex, invoiceYear]);
+  const invoicePeople = useMemo(() => [...new Set((invoiceList?.rows ?? []).map((row) => invoicePersonIndex >= 0 ? row[invoicePersonIndex]?.trim() : '').filter((person): person is string => Boolean(person)))].sort((a, b) => a.localeCompare(b, locale)), [invoiceList, invoicePersonIndex, locale]);
   const filteredRows = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
-    if (!normalizedQuery) return invoiceList?.rows ?? [];
-    return (invoiceList?.rows ?? []).filter((row) => row.some((cell) => normalizeSearch(cell).includes(normalizedQuery)));
-  }, [invoiceList, query]);
+    return (invoiceList?.rows ?? []).filter((row) => {
+      const date = parseInvoiceDate(invoiceDateIndex >= 0 ? row[invoiceDateIndex] ?? '' : '');
+      if (invoiceYear && date?.year !== invoiceYear) return false;
+      if (invoiceMonth && date?.month !== invoiceMonth) return false;
+      if (invoicePerson && normalizeSearch(row[invoicePersonIndex] ?? '') !== normalizeSearch(invoicePerson)) return false;
+      return !normalizedQuery || row.some((cell) => normalizeSearch(cell).includes(normalizedQuery));
+    });
+  }, [invoiceList, query, invoiceYear, invoiceMonth, invoicePerson, invoiceDateIndex, invoicePersonIndex]);
 
   const downloadDisplayedTable = useCallback(() => {
     if (!invoiceList) return;
@@ -107,7 +130,6 @@ export default function RahcomInvoicesPage() {
     }
   }, [canManageInvoices, locale, province, restoreBusy]);
 
-  const headers = invoiceList?.headers ?? [];
   const attachmentCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const attachment of invoiceAttachments) counts.set(attachment.invoiceNumber, (counts.get(attachment.invoiceNumber) ?? 0) + 1);
@@ -120,7 +142,12 @@ export default function RahcomInvoicesPage() {
   <RahcomDataListLayout
     dir={direction}
     toolbar={<RahcomDataListToolbar
-      count={<RahcomTableCount count={filteredRows.length} label={locale === 'fa' ? 'تعداد فاکتورها' : 'Invoice count'}><FileText size={16} className="text-primary" aria-hidden="true" />{new Intl.NumberFormat(locale).format(filteredRows.length)}</RahcomTableCount>}
+      count={<>
+        <RahcomTableCount count={filteredRows.length} label={locale === 'fa' ? 'تعداد فاکتورها' : 'Invoice count'}><FileText size={16} className="text-primary" aria-hidden="true" />{new Intl.NumberFormat(locale).format(filteredRows.length)}</RahcomTableCount>
+      <select aria-label="انتخاب سال" value={invoiceYear} onChange={(event) => { setInvoiceYear(event.target.value); setInvoiceMonth(''); }} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب سال</option>{invoiceYears.map((year) => <option key={year} value={year}>{year}</option>)}</select>
+      <select aria-label="انتخاب ماه" value={invoiceMonth} onChange={(event) => setInvoiceMonth(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب ماه</option>{invoiceMonths.map((month) => <option key={month} value={month}>{jalaliMonthNames[Number(month) - 1] ?? month}</option>)}</select>
+      <select aria-label="انتخاب نفر" value={invoicePerson} onChange={(event) => setInvoicePerson(event.target.value)} className="h-9 max-w-44 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">همه نفرات</option>{invoicePeople.map((person) => <option key={person} value={person}>{person}</option>)}</select>
+      </>}
       add={{ label: uiMessage(locale, 'rahcomAdd'), disabled: true }}
       upload={{ label: uiMessage(locale, 'rahcomUploadExcel'), disabled: true }}
       wrap={{ label: uiMessage(locale, 'rahcomWrapLongTableText'), singleLineLabel: uiMessage(locale, 'rahcomKeepTableTextSingleLine'), pressed: wrapTableText, onToggle: () => setWrapTableText((value) => !value) }}
@@ -131,18 +158,24 @@ export default function RahcomInvoicesPage() {
     isLoading={loading}
     loadingMessage={uiMessage(locale, 'reportsLoading')}
     error={error}
-    emptyMessage={query.trim() ? uiMessage(locale, 'rahcomInvoicesNoResults') : uiMessage(locale, 'rahcomInvoicesEmpty')}
+    emptyMessage={query.trim() || invoiceYear || invoiceMonth || invoicePerson ? uiMessage(locale, 'rahcomInvoicesNoResults') : uiMessage(locale, 'rahcomInvoicesEmpty')}
     hasRows={filteredRows.length > 0}
+    tableFrameClassName="rahcom-traffic-table-frame w-full min-w-0 max-w-full"
+    tableViewportClassName="rahcom-contained-table-scroll w-full min-w-0 max-w-full"
   >
     <DataTable className={`rahcom-sticky-table w-full min-w-max text-sm ${wrapTableText ? 'rahcom-invoices-wrap' : ''}`}>
-      <thead className="bg-muted/50"><tr>{headers.map((header, index) => <th key={`${header}-${index}`} scope="col" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground">{header}</th>)}<th scope="col" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground">پیوست‌ها</th></tr></thead>
+      <thead className="bg-muted/50"><tr><th scope="col" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground">ردیف</th><th scope="col" aria-label="جزئیات سند" title="جزئیات سند" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground"><FileText size={16} className="mx-auto" aria-hidden="true" /></th><th scope="col" aria-label="گالری تصاویر سند" title="گالری تصاویر سند" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground"><Images size={17} className="mx-auto" aria-hidden="true" /></th>{headers.map((header, index) => <th key={`${header}-${index}`} scope="col" className="whitespace-nowrap px-3 py-2 text-center font-semibold text-foreground">{header}</th>)}</tr></thead>
       <tbody>{filteredRows.map((row, rowIndex) => <tr key={`${row[0] || 'note'}-${rowIndex}`} className="border-t border-border">
-        {headers.map((header, columnIndex) => <td key={`${header}-${columnIndex}`} dir={columnIndex === 0 || columnIndex === 4 || header.includes('شبا') || header.includes('کد سامانه') ? 'ltr' : 'auto'} className={`max-w-72 overflow-hidden px-3 py-1 text-center text-foreground ${columnIndex === 0 || columnIndex === 4 || header.includes('شبا') || header.includes('کد سامانه') ? 'whitespace-nowrap font-mono tabular-nums' : wrapTableText ? 'whitespace-normal break-words' : 'truncate whitespace-nowrap'} ${columnIndex === 8 ? 'min-w-80' : ''}`}>
-          {columnIndex === 0 ? <span className="inline-flex items-center justify-center gap-1.5"><button type="button" aria-label={locale === 'fa' ? `نمایش جزئیات سند ${row[0] || 'گروه'}` : `Show details for invoice ${row[0] || 'group note'}`} title={locale === 'fa' ? 'نمایش جزئیات کامل' : 'Show full details'} aria-haspopup="dialog" aria-expanded="false" onClick={(event) => openRahcomRowInfo(row[0] || (locale === 'fa' ? 'یادداشت گروه' : 'Group note'), headers.map((label, index) => ({ label, value: row[index] ?? '' })), event.currentTarget, { x: event.clientX, y: event.clientY })} className="inline-grid size-6 place-items-center rounded-full text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" data-rahcom-info-trigger><Info size={14} aria-hidden="true" /></button>{row[columnIndex] || '—'}</span> : row[columnIndex] || '—'}
-        </td>)}
+        <td dir="ltr" className="whitespace-nowrap px-3 py-1 text-center font-mono tabular-nums text-foreground">{new Intl.NumberFormat(locale).format(rowIndex + 1)}</td>
         <td className="whitespace-nowrap px-3 py-1 text-center">
-          {/^[0-9]+$/.test(row[0] ?? '') && <button type="button" onClick={() => setActiveInvoice(row[0])} aria-label={`پیوست‌های سند ${row[0]}`} title="ذخیره یا نمایش تصاویر سند" className="inline-flex h-8 items-center gap-1 rounded-full border border-border px-3 text-xs hover:border-primary hover:text-primary"><Paperclip size={15} />{new Intl.NumberFormat(locale).format(attachmentCounts.get(row[0]) ?? 0)}</button>}
+          <button type="button" aria-label={locale === 'fa' ? `نمایش جزئیات سند ${row[0] || 'گروه'}` : `Show details for invoice ${row[0] || 'group note'}`} title={locale === 'fa' ? 'نمایش جزئیات سند' : 'Show invoice details'} aria-haspopup="dialog" aria-expanded="false" onClick={(event) => openRahcomRowInfo(row[0] || (locale === 'fa' ? 'یادداشت گروه' : 'Group note'), headers.map((label, index) => ({ label, value: row[index] ?? '' })), event.currentTarget, { x: event.clientX, y: event.clientY }, '', null, undefined, undefined, false, undefined, undefined, undefined, /^[0-9]+$/.test(row[0] ?? '') ? () => setActiveInvoice(row[0]) : undefined)} className="inline-grid size-7 place-items-center rounded-full text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" data-rahcom-info-trigger><FileText size={16} aria-hidden="true" /></button>
         </td>
+        <td className="whitespace-nowrap px-3 py-1 text-center">
+          {/^[0-9]+$/.test(row[0] ?? '') && <button type="button" onClick={() => setActiveInvoice(row[0])} aria-label={`گالری تصاویر سند ${row[0]}، ${new Intl.NumberFormat(locale).format(attachmentCounts.get(row[0]) ?? 0)} تصویر`} title={`نمایش تصاویر سند ${row[0]}`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Images size={16} aria-hidden="true" /><span>{new Intl.NumberFormat(locale).format(attachmentCounts.get(row[0]) ?? 0)}</span></button>}
+        </td>
+        {headers.map((header, columnIndex) => <td key={`${header}-${columnIndex}`} dir={columnIndex === 0 || columnIndex === 4 || header.includes('شبا') || header.includes('کد سامانه') ? 'ltr' : 'auto'} className={`max-w-72 overflow-hidden px-3 py-1 text-center text-foreground ${columnIndex === 0 || columnIndex === 4 || header.includes('شبا') || header.includes('کد سامانه') ? 'whitespace-nowrap font-mono tabular-nums' : wrapTableText ? 'whitespace-normal break-words' : 'truncate whitespace-nowrap'} ${columnIndex === 8 ? 'min-w-80' : ''}`}>
+          {row[columnIndex] || '—'}
+        </td>)}
       </tr>)}</tbody>
     </DataTable>
   </RahcomDataListLayout>

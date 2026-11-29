@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { LoaderCircle, Plus, Trash2, Zap } from 'lucide-react';
 import { RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
 import { RahcomTableFrame } from '@/components/rahcom/table';
+import { DataTable } from '@/components/ui/data-table';
+import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { usePreferences, getLocaleDirection } from '@/components/providers/preferences-provider';
 import { rahcomApi, type RahcomInventoryEntry, type RahcomInventoryRequest, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { formatJalaliDate } from '@/lib/api/rahcom/jalali-date';
@@ -31,17 +33,32 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
   const [deletingId, setDeletingId] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
   const [wrapTableText, setWrapTableText] = useState(false);
+  const loadRequest = useRef(0);
   const { open: backupActionsOpen, toggle: toggleBackupActions } = useBackupActionsPreference();
 
-  const load = async () => {
-    setLoading(true); setError('');
+  const load = useCallback(async () => {
+    const requestId = ++loadRequest.current;
+    setLoading(true);
+    setError('');
     try {
       const [items, availableSystems, requestItems] = await Promise.all([rahcomApi.inventory(selectedProvince), rahcomApi.systems(selectedProvince), rahcomApi.inventoryRequests(selectedProvince)]);
+      if (loadRequest.current !== requestId) return;
       setEntries(items); setSystems(availableSystems); setRequests(requestItems);
-    } catch { setError(uiMessage(locale, 'rahcomInventoryLoadFailed')); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { void load(); }, [selectedProvince]);
+    } catch {
+      if (loadRequest.current === requestId) setError(uiMessage(locale, 'rahcomInventoryLoadFailed'));
+    } finally {
+      if (loadRequest.current === requestId) setLoading(false);
+    }
+  }, [locale, selectedProvince]);
+  useEffect(() => {
+    let active = true;
+    const frame = window.requestAnimationFrame(() => { if (active) void load(); });
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+      loadRequest.current += 1;
+    };
+  }, [load]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase(locale);
@@ -51,6 +68,15 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
     const needle = query.trim().toLocaleLowerCase(locale);
     return requests.filter((request) => !needle || [request.referenceNumber, request.requestedAtText, request.requestDescription, request.status, ...request.items.map((item) => `${item.name} ${item.code ?? ''} ${item.note ?? ''}`)].join(' ').toLocaleLowerCase(locale).includes(needle));
   }, [requests, query, locale]);
+  const requestInfoFields = (request: RahcomInventoryRequest) => [
+    { label: '????? ???????', value: request.referenceNumber },
+    { label: '????? ???', value: request.requestedAtText },
+    { label: '??? ???????', value: request.requestDescription },
+    ...request.items.map((item, index) => ({ label: '??? ' + (index + 1), value: item.name + (item.code ? ' (' + item.code + ')' : '') + (item.quantity ? ' | ' + item.quantity + ' ' + (item.unit ?? '') : '') + (item.supplyType ? ' | ' + item.supplyType : '') + (item.note ? ' | ' + item.note : '') })),
+    { label: '?????', value: ({ REQUESTED: '??????? ???', DELIVERED: '????? ???', CONSUMED: '???? ???' } as const)[request.status] },
+    { label: '?????', value: [request.deliveryDate, request.deliveryNote, ...(request.deliveredItems?.map((item) => item.name + ': ' + (item.quantity ?? '-')) ?? [])].filter(Boolean).join(' | ') || '-' },
+    { label: '????/???', value: [request.consumptionDate, request.consumptionNote, ...(request.consumedItems?.map((item) => item.name + ': ' + (item.quantity ?? '-')) ?? [])].filter(Boolean).join(' | ') || '-' },
+  ];
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); if (!equipmentName.trim() || !systemId || !usageDate) return;
     setBusy(true); setError('');
@@ -177,12 +203,12 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
       </form>}
     {loading && <p role="status" className="shrink-0 p-4 text-sm text-muted-foreground">{uiMessage(locale, 'reportsLoading')}</p>}
     {!loading && !error && filteredRequests.length === 0 && filtered.length === 0 && <p className="shrink-0 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{query.trim() ? uiMessage(locale, 'searchNoResults') : uiMessage(locale, 'rahcomInventoryEmpty')}</p>}
-    {!loading && !error && (filteredRequests.length > 0 || filtered.length > 0) && <RahcomTableFrame className="rahcom-traffic-table-frame flex-1" viewportClassName="w-max min-w-full">
+    {!loading && !error && (filteredRequests.length > 0 || filtered.length > 0) && <RahcomTableFrame className="rahcom-traffic-table-frame w-full min-w-0 max-w-full flex-1" viewportClassName="rahcom-contained-table-scroll w-full min-w-0 max-w-full">
       <div className="min-w-0 space-y-4">
-        <table className="w-full min-w-[1100px] border-collapse text-sm"><thead className="sticky top-0 z-10 bg-muted/90"><tr>{["\u0634\u0645\u0627\u0631\u0647 \u062f\u0631\u062e\u0648\u0627\u0633\u062a", "\u062a\u0627\u0631\u06cc\u062e \u062b\u0628\u062a", "\u0634\u0631\u062d \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0648 \u0627\u0642\u0644\u0627\u0645", "\u0648\u0636\u0639\u06cc\u062a", "\u062a\u062d\u0648\u06cc\u0644", "\u0645\u0635\u0631\u0641/\u0646\u0635\u0628", "\u0639\u0645\u0644\u06cc\u0627\u062a"].map((heading) => <th key={heading} className="border-b border-border px-3 py-3 text-start font-semibold">{heading}</th>)}</tr></thead><tbody>
-          {filteredRequests.map((request) => <tr key={request.id} className="border-b border-border/70 align-top hover:bg-muted/30"><td dir="ltr" className="whitespace-nowrap px-3 py-3 font-semibold">{request.referenceNumber}</td><td className="whitespace-nowrap px-3 py-3">{request.requestedAtText}</td><td className="min-w-72 max-w-[32rem] px-3 py-3"><div className={wrapTableText ? '' : 'line-clamp-2'}>{request.requestDescription}</div><ul className="mt-1 list-inside list-disc text-xs text-muted-foreground">{request.items.map((item, index) => <li key={index}>{item.name}{item.code ? ' (' + item.code + ')' : ''}{item.quantity ? ' | ' + item.quantity + ' ' + (item.unit ?? '') : ''}{item.supplyType ? ' | ' + item.supplyType : ''}{item.note ? ' | ' + item.note : ''}</li>)}</ul></td><td className="whitespace-nowrap px-3 py-3">{{ REQUESTED: '\u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0634\u062f\u0647', DELIVERED: '\u062a\u062d\u0648\u06cc\u0644 \u0634\u062f\u0647', CONSUMED: '\u0645\u0635\u0631\u0641 \u0634\u062f\u0647' }[request.status]}</td><td className="min-w-40 px-3 py-3">{request.deliveryDate ?? '-'}{request.deliveredItems?.map((item, index) => <div key={index} className="text-xs text-muted-foreground">{item.name}: {item.quantity ?? '-'}</div>)}{request.deliveryNote && <div className="text-xs">{request.deliveryNote}</div>}</td><td className="min-w-40 px-3 py-3">{request.consumptionDate ?? '-'}{request.consumedItems?.map((item, index) => <div key={index} className="text-xs text-muted-foreground">{item.name}: {item.quantity ?? '-'}</div>)}{request.consumptionNote && <div className="text-xs">{request.consumptionNote}</div>}</td><td className="whitespace-nowrap px-3 py-3">{canManage && request.status === 'REQUESTED' && <button type="button" onClick={() => void updateRequestStage(request, 'DELIVERED')} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-primary">{deliveredActionLabel}</button>}{canManage && request.status === 'DELIVERED' && <button type="button" onClick={() => void updateRequestStage(request, 'CONSUMED')} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-primary">{consumedActionLabel}</button>}</td></tr>)}
-          {filtered.length > 0 && <><tr><th colSpan={7} className="border-y border-border bg-muted/50 px-3 py-2 text-start">{'\u0645\u0635\u0631\u0641 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0648\u06cc \u0633\u0627\u0645\u0627\u0646\u0647\u200c\u0647\u0627'}</th></tr><tr>{[uiMessage(locale, 'rahcomInventoryEquipment'), uiMessage(locale, 'rahcomInventorySystem'), uiMessage(locale, 'rahcomInventoryDate'), ''].map((heading, index) => <th key={index} className="border-b border-border px-3 py-2 text-start font-medium">{heading}</th>)}</tr>{filtered.map((item) => <tr key={item.id} className="border-b border-border/70 hover:bg-muted/30"><td className="px-3 py-2">{item.equipmentName}</td><td className="px-3 py-2">{item.systemNameSnapshot} ({item.systemCodeSnapshot})</td><td className="whitespace-nowrap px-3 py-2">{formatJalaliDate(item.usageDate.slice(0, 10))}</td><td className="px-3 py-2 text-center">{canManage && <button type="button" onClick={() => void remove(item.id)} disabled={deletingId === item.id} aria-label={uiMessage(locale, 'rahcomDelete')} className="rounded-full p-2 text-muted-foreground hover:text-destructive">{deletingId === item.id ? <LoaderCircle size={16} className="animate-spin"/> : <Trash2 size={16}/>}</button>}</td></tr>)}</>}
-        </tbody></table>
+        <DataTable className="rahcom-sticky-table rahcom-inventory-table w-full min-w-[1100px] border-collapse text-sm"><thead className="bg-muted/50"><tr><th scope="col" className="whitespace-nowrap border-b border-border px-2 text-center font-semibold">{uiMessage(locale, 'rahcomRowNumber')}</th><th scope="col" className="w-9 whitespace-nowrap border-b border-border px-2 text-center"><RahcomInfoHeader icon="warehouse" /></th>{["\u0634\u0645\u0627\u0631\u0647 \u062f\u0631\u062e\u0648\u0627\u0633\u062a", "\u062a\u0627\u0631\u06cc\u062e \u062b\u0628\u062a", "\u0634\u0631\u062d \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0648 \u0627\u0642\u0644\u0627\u0645", "\u0648\u0636\u0639\u06cc\u062a", "\u062a\u062d\u0648\u06cc\u0644", "\u0645\u0635\u0631\u0641/\u0646\u0635\u0628", "\u0639\u0645\u0644\u06cc\u0627\u062a"].map((heading) => <th key={heading} className="whitespace-nowrap border-b border-border px-3 text-center font-semibold text-foreground">{heading}</th>)}</tr></thead><tbody>
+          {filteredRequests.map((request, rowIndex) => <tr key={request.id} className="border-b border-border/70 hover:bg-muted/30"><td className="whitespace-nowrap px-2 py-2 text-center tabular-nums">{new Intl.NumberFormat(locale).format(rowIndex + 1)}</td><td className="w-9 px-2 py-1 text-center"><RahcomRowInfo icon="warehouse" title={request.referenceNumber} systemCode={request.referenceNumber} fields={requestInfoFields(request)} /></td><td dir="ltr" className="whitespace-nowrap px-3 py-2 font-semibold">{request.referenceNumber}</td><td className="whitespace-nowrap px-3 py-2">{request.requestedAtText}</td><td className="min-w-72 max-w-[32rem] px-3 py-2 text-start"><div className={wrapTableText ? 'line-clamp-2' : 'line-clamp-1'}>{request.requestDescription}</div></td><td className="whitespace-nowrap px-3 py-2">{{ REQUESTED: '\u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0634\u062f\u0647', DELIVERED: '\u062a\u062d\u0648\u06cc\u0644 \u0634\u062f\u0647', CONSUMED: '\u0645\u0635\u0631\u0641 \u0634\u062f\u0647' }[request.status]}</td><td className="min-w-40 px-3 py-2">{request.deliveryDate ?? '-'}{request.deliveredItems?.length ? <span className="text-xs text-muted-foreground"> · {request.deliveredItems.length}</span> : null}{request.deliveryNote && <span className="text-xs"> · {request.deliveryNote}</span>}</td><td className="min-w-40 px-3 py-2">{request.consumptionDate ?? '-'}{request.consumedItems?.length ? <span className="text-xs text-muted-foreground"> · {request.consumedItems.length}</span> : null}{request.consumptionNote && <span className="text-xs"> · {request.consumptionNote}</span>}</td><td className="whitespace-nowrap px-3 py-2">{canManage && request.status === 'REQUESTED' && <button type="button" onClick={() => void updateRequestStage(request, 'DELIVERED')} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-primary">{deliveredActionLabel}</button>}{canManage && request.status === 'DELIVERED' && <button type="button" onClick={() => void updateRequestStage(request, 'CONSUMED')} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-primary">{consumedActionLabel}</button>}</td></tr>)}
+          {filtered.length > 0 && <><tr><th colSpan={9} className="border-y border-border bg-muted/50 px-3 py-2 text-start">{'\u0645\u0635\u0631\u0641 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0648\u06cc \u0633\u0627\u0645\u0627\u0646\u0647\u200c\u0647\u0627'}</th></tr><tr><th scope="col" className="whitespace-nowrap border-b border-border px-2 py-2 text-center font-semibold">{uiMessage(locale, 'rahcomRowNumber')}</th><th scope="col" className="w-9 border-b border-border px-2 py-2 text-center"><RahcomInfoHeader icon="warehouse" /></th>{[uiMessage(locale, 'rahcomInventoryEquipment'), uiMessage(locale, 'rahcomInventorySystem'), uiMessage(locale, 'rahcomInventoryDate'), ''].map((heading, index) => <th key={index} scope="col" className="whitespace-nowrap border-b border-border px-2 py-2 text-center font-semibold">{heading}</th>)}</tr>{filtered.map((item, rowIndex) => <tr key={item.id} className="border-b border-border/70 hover:bg-muted/30"><td className="whitespace-nowrap px-2 py-2 text-center tabular-nums">{new Intl.NumberFormat(locale).format(rowIndex + 1)}</td><td className="w-9 px-2 py-1 text-center"><RahcomRowInfo icon="warehouse" title={item.equipmentName} systemCode={item.systemCodeSnapshot} fields={[{ label: uiMessage(locale, 'rahcomInventoryEquipment'), value: item.equipmentName }, { label: uiMessage(locale, 'rahcomInventorySystem'), value: `${item.systemNameSnapshot} (${item.systemCodeSnapshot})` }, { label: uiMessage(locale, 'rahcomInventoryDate'), value: formatJalaliDate(item.usageDate.slice(0, 10)) }]} /></td><td className="px-2 py-2">{item.equipmentName}</td><td className="px-2 py-2">{item.systemNameSnapshot} ({item.systemCodeSnapshot})</td><td className="whitespace-nowrap px-2 py-2">{formatJalaliDate(item.usageDate.slice(0, 10))}</td><td className="px-2 py-2 text-center">{canManage && <button type="button" onClick={() => void remove(item.id)} disabled={deletingId === item.id} aria-label={uiMessage(locale, 'rahcomDelete')} className="rounded-full p-2 text-muted-foreground hover:text-destructive">{deletingId === item.id ? <LoaderCircle size={16} className="animate-spin"/> : <Trash2 size={16}/>}</button>}</td></tr>)}</>}
+        </tbody></DataTable>
       </div>
     </RahcomTableFrame>}
   </section>;

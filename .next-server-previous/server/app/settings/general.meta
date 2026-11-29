@@ -1,0 +1,17 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(workspace)/layout,_N_T_/(workspace)/settings/layout,_N_T_/(workspace)/settings/general/layout,_N_T_/(workspace)/settings/general/page,_N_T_/settings/general"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/!KHdvcmtzcGFjZSk/settings/general/__PAGE__",
+    "/!KHdvcmtzcGFjZSk/settings/general",
+    "/!KHdvcmtzcGFjZSk/settings",
+    "/!KHdvcmtzcGFjZSk",
+    "/_index",
+    "/_head"
+  ]
+}

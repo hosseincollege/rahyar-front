@@ -55,6 +55,8 @@ type RahcomDataListLayoutProps = {
   hasRows: boolean;
   beforeResults?: ReactNode;
   children?: ReactNode;
+  tableFrameClassName?: string;
+  tableViewportClassName?: string;
 };
 
 /** Shared Rahcom list-page contract: one toolbar, contextual status, and a table only when rows exist. */
@@ -69,6 +71,8 @@ export function RahcomDataListLayout({
   hasRows,
   beforeResults,
   children,
+  tableFrameClassName = '',
+  tableViewportClassName = '',
 }: RahcomDataListLayoutProps) {
   return <section dir={dir} className="flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden">
     <div className={compactToolbarSpacing ? '-mb-3 shrink-0' : 'shrink-0'}>{toolbar}</div>
@@ -76,6 +80,6 @@ export function RahcomDataListLayout({
     {isLoading && <p role="status" className="shrink-0 p-4 text-sm text-muted-foreground">{loadingMessage}</p>}
     {!isLoading && error && <p role="alert" className="shrink-0 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}</p>}
     {!isLoading && !error && !hasRows && <p className="shrink-0 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>}
-    {!isLoading && !error && hasRows && <RahcomTableFrame className="flex-1">{children}</RahcomTableFrame>}
+    {!isLoading && !error && hasRows && <RahcomTableFrame className={`flex-1 ${tableFrameClassName}`} viewportClassName={tableViewportClassName}>{children}</RahcomTableFrame>}
   </section>;
 }

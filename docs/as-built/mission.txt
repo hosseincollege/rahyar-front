@@ -2,8 +2,8 @@ Rahyar Documents / Mission — implementation note
 Reviewed: 2026-11-27
 
 Implemented behavior
-- The /documents/mission route is an Isfahan field-mission report list with the shared Rahcom toolbar and sticky data table.
-- Upload accepts the Data-Rp worksheet (or the first worksheet), flattens the two header rows, keeps Jalali dates as strings, and preserves every populated source column. The upload replaces the selected province's current full list after a browser confirmation if rows already exist.
+- The /documents/mission route is an Isfahan field-mission list with the shared Rahcom toolbar and sticky table. The displayed columns begin with row number, mission icon, description, user, mission field, request type, and manager; configured defaults are shown in the table instead of a toolbar settings action. The icon opens the row information window. The imported workbook remains the source and backup.
+- Upload accepts the Data-Rp worksheet (or the first worksheet), flattens the two header rows, keeps Jalali dates as strings, and preserves every populated source column. The table maps matching workbook fields, fills missing values with the Isfahan defaults, formats mission times with AM/PM, derives mission radius as half the distance, and estimates transport at 4,000 toman per kilometer rounded to the nearest 1,000 toman. The upload replaces the selected province's current full list after a browser confirmation if rows already exist.
 - Search filters every cell. The wrapping control changes long cells between single-line and wrapped display. Download exports the current stored list as an Excel backup.
 - The authenticated /rahcom/missions GET and PUT endpoints enforce organization/province scope and manage permissions. The PostgreSQL JSONB table is RahcomMissionList / rahcom_mission_lists.
 

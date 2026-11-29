@@ -14,7 +14,6 @@ const categories: Array<{ value: RahcomInvoiceAttachmentCategory; label: string 
   { value: 'PAYMENT_RECEIPT', label: 'رسید واریز' },
   { value: 'START_PHOTO', label: 'عکس شروع کار' },
   { value: 'END_PHOTO', label: 'عکس پایان کار' },
-  { value: 'OTHER', label: 'سایر تصاویر' },
 ];
 
 function categoryLabel(value: string) {

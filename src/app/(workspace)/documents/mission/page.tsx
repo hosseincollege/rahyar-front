@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { BriefcaseBusiness, Columns3 } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
 import { RahcomTableCount } from '@/components/rahcom/table';
@@ -16,6 +17,73 @@ const provinceId = 'isfahan';
 const normalize = (value: string) => value.trim().normalize('NFKC')
   .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c\u200f]/g, '').toLocaleLowerCase();
 const cellText = (value: unknown) => value == null ? '' : String(value).trim();
+const jalaliMonthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+const missionPersonKey = (value: string) => normalize(value).replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و');
+const missionPersonNames = (value: string) => value
+  .split(/[،,؛;+\.\n]+/)
+  .map((name) => name.trim().replace(/^(جناب|آقای|اقای)\s*/u, '').trim())
+  .filter((name) => {
+    const key = missionPersonKey(name);
+    return name && !((key.includes(missionPersonKey('مامور')) && key.includes(missionPersonKey('همراه')))
+      || key.includes(missionPersonKey('راننده بالابر'))
+      || key.includes(missionPersonKey('همکار تهران')));
+  });
+type MissionTableField = { key: string; label: string; candidates: string[]; fallback?: string; format?: 'time' | 'number' | 'radius' | 'transport' };
+const missionTableFields: MissionTableField[] = [
+  { key: 'missionNumber', label: 'شماره', candidates: ['شماره مأموریت', 'شماره ماموریت', 'شماره درخواست مأموریت', 'شماره درخواست ماموریت', 'شناسه مأموریت', 'شناسه ماموریت', 'کد مأموریت', 'کد ماموریت', 'شماره'] },
+  { key: 'requestType', label: 'نوع درخواست مأموریت', candidates: ['نوع درخواست مأموریت', 'نوع درخواست ماموریت'], fallback: 'requestType' },
+  { key: 'manager', label: 'مدیر', candidates: ['مدیر', 'مدیر استان'], fallback: 'provincialManager' },
+  { key: 'description', label: 'توضیحات', candidates: ['توضیحات'] },
+  { key: 'user', label: 'کاربر', candidates: ['کاربر', 'مامور'] },
+  { key: 'missionField', label: 'زمینه مأموریت', candidates: ['زمینه مأموریت', 'زمینه ماموریت'], fallback: 'missionField' },
+  { key: 'startDate', label: 'شروع مأموریت', candidates: ['شروع مأموریت', 'تاریخ شروع مأموریت', 'تاریخ رفت'] },
+  { key: 'startTime', label: 'ساعت شروع', candidates: ['ساعت شروع مأموریت', 'ساعت شروع', 'ساعت رفت'], format: 'time' },
+  { key: 'endDate', label: 'پایان مأموریت', candidates: ['پایان مأموریت', 'تاریخ پایان مأموریت', 'تاریخ برگشت'] },
+  { key: 'endTime', label: 'ساعت پایان', candidates: ['ساعت پایان مأموریت', 'ساعت پایان', 'ساعت برگشت'], format: 'time' },
+  { key: 'originProvince', label: 'استان مبدأ', candidates: ['استان مبدأ', 'استان مبدا', 'استان'], fallback: 'اصفهان' },
+  { key: 'originCity', label: 'شهر مبدأ', candidates: ['شهر مبدأ', 'شهر مبدا'], fallback: 'اصفهان' },
+  { key: 'destinationProvince', label: 'استان مقصد', candidates: ['استان مقصد'] },
+  { key: 'destinationCity', label: 'شهر مقصد', candidates: ['شهر مقصد', 'مقصد'] },
+  { key: 'supervisor', label: 'سرپرست دفتر استان', candidates: ['سرپرست دفتر استان'], fallback: 'provincialOfficeSupervisor' },
+  { key: 'operationsExpert', label: 'کارشناس عملیات استان', candidates: ['کارشناس عملیات استان'], fallback: 'provincialOperationsExpert' },
+  { key: 'jobDescription', label: 'توضیحات شغلی', candidates: ['توضیحات شغلی'], fallback: 'رهکام' },
+  { key: 'distance', label: 'مجموع تقریبی مسافت (کیلومتر)', candidates: ['مجموع تقریبی مسافت (کیلومتر)', 'مجموع تقریبی مسافت', 'مسافت طی شده', 'کیلومتر'], format: 'number' },
+  { key: 'travelCost', label: 'هزینه سفر', candidates: ['هزینه سفر', 'هزینه ایاب و ذهاب'], fallback: '0' },
+  { key: 'radius', label: 'شعاع مأموریت (کیلومتر)', candidates: ['شعاع مأموریت', 'شعاع ماموریت'], fallback: 'radius', format: 'radius' },
+  { key: 'perDiem', label: 'حق مأموریت', candidates: ['حق مأموریت', 'حق ماموریت'], fallback: '0' },
+  { key: 'fourGTransfer', label: 'هزینه انتقال برای نصب 4G (ریال)', candidates: ['هزینه انتقال برای نصب 4G (ریال)', 'هزینه انتقال برای نصب 4G'], fallback: '0' },
+  { key: 'transportCost', label: 'هزینه تقریبی حمل‌ونقل', candidates: ['هزینه تقریبی حمل و نقل', 'هزینه تقریبی حمل‌ونقل'], fallback: 'transport', format: 'transport' },
+  { key: 'accommodationCost', label: 'هزینه اقامت (ریال)', candidates: ['هزینه اقامت (ریال)', 'هزینه اقامت'], fallback: '0' },
+  { key: 'vehicle', label: 'نوع وسیله نقلیه', candidates: ['نوع وسیله نقلیه'], fallback: 'شخصی' },
+  { key: 'companions', label: 'کاربران (نفرات همراه)', candidates: ['کاربران', 'همراه', 'نفرات همراه', 'همراهان'] },
+  { key: 'nodes', label: 'نودها', candidates: ['نودها', 'کد سامانه', 'نام سایت', 'سایت'] },
+];
+const missionDetailColumnKeys = new Set(['requestType', 'manager', 'missionField', 'supervisor', 'operationsExpert', 'jobDescription', 'travelCost', 'perDiem', 'fourGTransfer', 'accommodationCost']);
+const normalizeDigits = (value: string) => value
+  .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+  .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+const numericCell = (value: string) => {
+  const match = normalizeDigits(value).replace(/[٬,\s]/g, '').match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : null;
+};
+const timeWithMeridiem = (value: string) => {
+  const normalized = normalizeDigits(value).trim().replace(/[؛;]/g, ':');
+  const match = normalized.match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return value;
+  const hour = Number(match[1]);
+  if (hour > 23) return value;
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+};
+const jalaliDate = (value: string) => {
+  const normalized = normalizeDigits(value.trim());
+  const match = normalized.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (!match) return value;
+  const year = Number(match[1]);
+  if (year < 1700) return value;
+  const date = new Date(year, Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+};
 
 type ParsedMissionWorkbook = Pick<RahcomMissionList, 'fileName' | 'sheetName' | 'headers' | 'rows'>;
 type MissionDefaultValues = Omit<RahcomMissionDefaults, 'updatedAt'>;
@@ -29,7 +97,7 @@ const initialMissionDefaults: MissionDefaultValues = {
   provincialManager: 'کیانوش بیرانوند',
   missionField: 'برون شهری عملیاتی',
   provincialOfficeSupervisor: 'علی چنگانی',
-  provincialOperationsExpert: 'نیکتا ایزدی',
+  provincialOperationsExpert: 'نیکتا ایزدی کلانتری',
 };
 
 function parseMissionWorkbook(fileName: string, workbook: XLSX.WorkBook): ParsedMissionWorkbook {
@@ -81,13 +149,12 @@ export default function DocumentsMissionPage() {
   const [operationError, setOperationError] = useState('');
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
+  const [missionYear, setMissionYear] = useState('');
+  const [missionMonth, setMissionMonth] = useState('');
+  const [missionPerson, setMissionPerson] = useState('');
   const [wrap, setWrap] = useState(false);
+  const [showMissionDetailColumns, setShowMissionDetailColumns] = useState(true);
   const [missionDefaults, setMissionDefaults] = useState<MissionDefaultValues>(initialMissionDefaults);
-  const [draftMissionDefaults, setDraftMissionDefaults] = useState<MissionDefaultValues>(initialMissionDefaults);
-  const [defaultsDialogOpen, setDefaultsDialogOpen] = useState(false);
-  const [savingDefaults, setSavingDefaults] = useState(false);
-  const [defaultsError, setDefaultsError] = useState('');
-  const [defaultsSaved, setDefaultsSaved] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -118,13 +185,91 @@ export default function DocumentsMissionPage() {
     }
   }, [locale]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => { void refresh(); });
+    return () => window.cancelAnimationFrame(frame);
+  }, [refresh]);
 
+  const dateColumnIndexes = useMemo(() => (list?.headers ?? []).flatMap((header, index) =>
+    normalize(header).includes(normalize('تاریخ')) ? [index] : []), [list]);
+  const personColumnIndexes = useMemo(() => (list?.headers ?? []).flatMap((header, index) => {
+    const normalized = normalize(header);
+    const isMissionPerson = normalized === normalize('مامور') || normalized === normalize('همراه');
+    return isMissionPerson ? [index] : [];
+  }), [list]);
+  const dateParts = (row: string[]) => {
+    for (const index of dateColumnIndexes) {
+      const match = (row[index] ?? '').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+      if (match) return { year: match[1], month: String(Number(match[2])).padStart(2, '0') };
+    }
+    return null;
+  };
+  const missionYears = useMemo(() => [...new Set((list?.rows ?? []).map(dateParts).filter((value): value is { year: string; month: string } => Boolean(value)).map((value) => value.year))].sort((a, b) => b.localeCompare(a)), [list, dateColumnIndexes]);
+  const missionMonths = useMemo(() => [...new Set((list?.rows ?? []).map(dateParts).filter((value): value is { year: string; month: string } => Boolean(value) && (!missionYear || value!.year === missionYear)).map((value) => value.month))].sort(), [list, dateColumnIndexes, missionYear]);
+  const missionPeople = useMemo(() => {
+    const people = new Map<string, string>();
+    for (const row of list?.rows ?? []) {
+      for (const index of personColumnIndexes) {
+        for (const name of missionPersonNames(row[index] ?? '')) {
+          const key = missionPersonKey(name);
+          if (!people.has(key)) people.set(key, name);
+        }
+      }
+    }
+    return [...people.values()].sort((a, b) => a.localeCompare(b, locale));
+  }, [list, personColumnIndexes, locale]);
   const filteredRows = useMemo(() => {
     const search = normalize(query);
-    if (!search) return list?.rows ?? [];
-    return (list?.rows ?? []).filter((row) => row.some((cell) => normalize(cell).includes(search)));
-  }, [list, query]);
+    return (list?.rows ?? []).filter((row) => {
+      const date = dateParts(row);
+      if (missionYear && date?.year !== missionYear) return false;
+      if (missionMonth && date?.month !== missionMonth) return false;
+      if (missionPerson && !personColumnIndexes.some((index) => missionPersonNames(row[index] ?? '').some((name) => missionPersonKey(name) === missionPersonKey(missionPerson)))) return false;
+      return !search || row.some((cell) => normalize(cell).includes(search));
+    });
+  }, [list, query, missionYear, missionMonth, missionPerson, dateColumnIndexes, personColumnIndexes]);
+  const missionColumns = useMemo(() => {
+    const sourceHeaders = (list?.headers ?? []).map(normalize);
+    const usedIndexes = new Set<number>();
+    return missionTableFields.map((field) => {
+      const candidates = field.candidates.map(normalize);
+      const exact = sourceHeaders.findIndex((header, index) => !usedIndexes.has(index) && candidates.includes(header));
+      const partial = exact >= 0 ? -1 : candidates.flatMap((candidate) => candidate.length < 5 ? [] : [sourceHeaders.findIndex((header, index) => !usedIndexes.has(index) && header.includes(candidate))]).find((index) => index >= 0) ?? -1;
+      const sourceIndex = exact >= 0 ? exact : partial >= 0 ? partial : undefined;
+      if (sourceIndex !== undefined) usedIndexes.add(sourceIndex);
+      return { ...field, sourceIndex };
+    });
+  }, [list]);
+  const visibleMissionColumns = showMissionDetailColumns
+    ? missionColumns
+    : missionColumns.filter(({ key }) => !missionDetailColumnKeys.has(key));
+  const missionFieldValue = (row: string[], column: (typeof missionColumns)[number]) => {
+    const sourceValue = column.sourceIndex === undefined ? '' : cellText(row[column.sourceIndex]);
+    if (sourceValue) {
+      if (column.key === 'user' && missionPersonKey(sourceValue) === missionPersonKey('چنگانی')) return 'علی چنگانی';
+      if (column.format === 'time') return timeWithMeridiem(sourceValue);
+      if (column.key === 'startDate' || column.key === 'endDate') return jalaliDate(sourceValue);
+      if (column.format === 'number') {
+        const value = numericCell(sourceValue);
+        return value === null ? sourceValue : value.toLocaleString(locale);
+      }
+      return sourceValue;
+    }
+    if (column.fallback === 'missionField') return missionDefaults.missionField;
+    if (column.fallback === 'requestType') return missionDefaults.requestType;
+    if (column.fallback === 'provincialManager') return missionDefaults.provincialManager;
+    if (column.fallback === 'provincialOfficeSupervisor') return missionDefaults.provincialOfficeSupervisor;
+    if (column.fallback === 'provincialOperationsExpert') return missionDefaults.provincialOperationsExpert;
+    if (column.fallback === 'radius' || column.fallback === 'transport') {
+      const distanceColumn = missionColumns.find((field) => field.key === 'distance');
+      const distanceText = distanceColumn?.sourceIndex === undefined ? '' : cellText(row[distanceColumn.sourceIndex]);
+      const distance = numericCell(distanceText);
+      if (distance === null) return '0';
+      const value = column.fallback === 'radius' ? distance / 2 : Math.round((distance * 4000) / 1000) * 1000;
+      return value.toLocaleString(locale);
+    }
+    return column.fallback ?? '';
+  };
 
   const uploadWorkbook = async (file?: File) => {
     if (!file) return;
@@ -176,29 +321,18 @@ export default function DocumentsMissionPage() {
   };
 
   const canManage = Boolean(access?.canManageAssignments);
-  const saveMissionDefaults = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSavingDefaults(true);
-    setDefaultsError('');
-    setDefaultsSaved(false);
-    try {
-      const saved = await rahcomApi.saveMissionDefaults({ ...draftMissionDefaults, province: provinceId });
-      const { updatedAt: _updatedAt, ...values } = saved;
-      setMissionDefaults(values);
-      setDefaultsSaved(true);
-    } catch (error) {
-      setDefaultsError(error instanceof Error ? error.message : 'ذخیرهٔ پیش‌فرض‌های مأموریت انجام نشد.');
-    } finally {
-      setSavingDefaults(false);
-    }
-  };
   const toolbar = <RahcomDataListToolbar
     compactOnNarrow
-    count={filteredRows.length > 0 && <RahcomTableCount label={`${filteredRows.length.toLocaleString(locale)} ${uiMessage(locale, 'hrRequestsMission')}`} title={uiMessage(locale, 'hrRequestsMission')}>{filteredRows.length.toLocaleString(locale)}</RahcomTableCount>}
+    count={<>
+      <RahcomTableCount label={`${filteredRows.length.toLocaleString(locale)} ${uiMessage(locale, 'hrRequestsMission')}`} title={uiMessage(locale, 'hrRequestsMission')}><span className="inline-flex items-center gap-2"><BriefcaseBusiness size={16} aria-hidden="true" />{filteredRows.length.toLocaleString(locale)}</span></RahcomTableCount>
+      <select aria-label="انتخاب سال" value={missionYear} onChange={(event) => setMissionYear(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب سال</option>{missionYears.map((year) => <option key={year} value={year}>{year}</option>)}</select>
+      <select aria-label="انتخاب ماه" value={missionMonth} onChange={(event) => setMissionMonth(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب ماه</option>{missionMonths.map((month) => <option key={month} value={month}>{jalaliMonthNames[Number(month) - 1] ?? month}</option>)}</select>
+      <select aria-label="انتخاب نفر" value={missionPerson} onChange={(event) => setMissionPerson(event.target.value)} className="h-9 max-w-44 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">همه نفرات</option>{missionPeople.map((person) => <option key={person} value={person}>{person}</option>)}</select>
+      <button type="button" aria-pressed={showMissionDetailColumns} aria-label={uiMessage(locale, showMissionDetailColumns ? 'missionHideDetailColumns' : 'missionShowDetailColumns')} title={uiMessage(locale, showMissionDetailColumns ? 'missionHideDetailColumns' : 'missionShowDetailColumns')} onClick={() => setShowMissionDetailColumns((visible) => !visible)} className={showMissionDetailColumns ? 'grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : 'grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:bg-background hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}><Columns3 size={17} aria-hidden="true" /></button>
+    </>}
     wrap={{ label: 'نمایش متن کامل', singleLineLabel: 'نمایش تک‌خطی', pressed: wrap, onToggle: () => setWrap((value) => !value), disabled: !list }}
     download={{ label: uiMessage(locale, 'solarDownloadExcel'), onClick: () => downloadWorkbook(filteredRows), disabled: !list || loading }}
     search={{ value: query, onChange: setQuery, placeholder: uiMessage(locale, 'searchDescription'), label: uiMessage(locale, 'searchDescription'), clearLabel: uiMessage(locale, 'searchClear') }}
-    settings={canManage ? { label: 'تنظیم پیش‌فرض مأموریت‌های اصفهان', onClick: () => { setDraftMissionDefaults(missionDefaults); setDefaultsError(''); setDefaultsSaved(false); setDefaultsDialogOpen(true); }, disabled: loading } : undefined}
     backup={canManage ? {
       open: backupActionsOpen,
       onToggle: toggleBackupActions,
@@ -211,22 +345,6 @@ export default function DocumentsMissionPage() {
 
   return <main dir={getLocaleDirection(locale)} className="h-full min-h-0 w-full min-w-0">
     <input ref={uploadRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void uploadWorkbook(file); }} />
-    {defaultsDialogOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setDefaultsDialogOpen(false); }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="mission-defaults-title" onSubmit={(event) => void saveMissionDefaults(event)} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-border bg-card p-5 text-foreground shadow-2xl">
-        <div className="flex items-center justify-between gap-3"><h2 id="mission-defaults-title" className="text-lg font-bold">پیش‌فرض مأموریت‌های استان اصفهان</h2><button type="button" onClick={() => setDefaultsDialogOpen(false)} className="rounded-lg border border-border px-3 py-1.5 text-sm">بستن</button></div>
-        <p className="text-sm text-muted-foreground">این مقادیر برای استفادهٔ دوباره در فرم ثبت مأموریت ذخیره می‌شوند.</p>
-        {([
-          ['requestType', 'نوع درخواست'],
-          ['provincialManager', 'مدیر استان'],
-          ['missionField', 'زمینه مأموریت'],
-          ['provincialOfficeSupervisor', 'سرپرست دفتر استان'],
-          ['provincialOperationsExpert', 'کارشناس عملیات استان'],
-        ] as const).map(([key, label]) => <label key={key} className="grid gap-1.5 text-sm"><span className="font-medium">{label}</span><input required maxLength={200} value={draftMissionDefaults[key]} onChange={(event) => setDraftMissionDefaults((current) => ({ ...current, [key]: event.target.value }))} className="h-10 rounded-lg border border-border bg-background px-3" /></label>)}
-        {defaultsError && <p role="alert" className="text-sm text-destructive">{defaultsError}</p>}
-        {defaultsSaved && <p role="status" className="text-sm text-emerald-600">پیش‌فرض‌ها در پایگاه داده ذخیره شدند.</p>}
-        <div className="flex justify-end"><button type="submit" disabled={savingDefaults} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{savingDefaults ? 'در حال ذخیره…' : 'ذخیره پیش‌فرض‌ها'}</button></div>
-      </form>
-    </div>}
     <RahcomDataListLayout
       dir={getLocaleDirection(locale)} toolbar={toolbar} compactToolbarSpacing isLoading={loading}
       loadingMessage={uiMessage(locale, 'reportsLoading')} error={loadError}
@@ -236,13 +354,13 @@ export default function DocumentsMissionPage() {
       <RahcomTable className="rahcom-sticky-table w-full min-w-max text-sm">
         <thead className="bg-muted/50"><tr>
           <th className="whitespace-nowrap p-3 text-center align-middle">{uiMessage(locale, 'rahcomRowNumber')}</th>
-          <th className="w-9 whitespace-nowrap px-1 py-3 text-center"><RahcomInfoHeader /></th>
-          {(list?.headers ?? []).map((header, index) => <th key={`${index}-${header}`} className="whitespace-nowrap p-3 text-start">{header}</th>)}
+          <th className="w-9 whitespace-nowrap px-1 py-3 text-center"><RahcomInfoHeader icon="mission" /></th>
+          {visibleMissionColumns.map(({ key, label }) => <th key={key} className="whitespace-nowrap p-3 text-start">{label}</th>)}
         </tr></thead>
         <tbody>{filteredRows.map((row, rowIndex) => <tr key={`${row[0] ?? 'mission'}-${rowIndex}`} className="border-t border-border text-foreground hover:bg-muted/40">
           <td className="p-2 text-center tabular-nums">{(rowIndex + 1).toLocaleString(locale)}</td>
-          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo title={row[0] || row[1] || uiMessage(locale, 'hrRequestsMission')} fields={(list?.headers ?? []).map((header, index) => ({ label: header, value: row[index] ?? '' }))} /></td>
-          {(list?.headers ?? []).map((_, columnIndex) => <td key={columnIndex} className={`max-w-72 p-2 ${wrap ? 'whitespace-normal' : 'truncate whitespace-nowrap'}`} title={row[columnIndex] ?? ''}>{row[columnIndex] ?? '—'}</td>)}
+          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo icon="mission" title={`${uiMessage(locale, 'hrRequestsMission')} ${missionFieldValue(row, missionColumns[0]) || ''}`.trim()} fields={missionColumns.map((column) => ({ label: column.label, value: missionFieldValue(row, column) || '—' }))} /></td>
+          {visibleMissionColumns.map((column) => { const value = missionFieldValue(row, column); return <td key={column.key} className={`max-w-72 p-2 ${wrap ? 'whitespace-normal' : 'truncate whitespace-nowrap'}`} title={value}>{value || '—'}</td>; })}
         </tr>)}</tbody>
       </RahcomTable>
     </RahcomDataListLayout>

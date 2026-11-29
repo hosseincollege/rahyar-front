@@ -1,0 +1,17 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(workspace)/layout,_N_T_/(workspace)/rahcom/layout,_N_T_/(workspace)/rahcom/road-list/layout,_N_T_/(workspace)/rahcom/road-list/page,_N_T_/rahcom/road-list"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/!KHdvcmtzcGFjZSk/rahcom/road-list/__PAGE__",
+    "/!KHdvcmtzcGFjZSk/rahcom/road-list",
+    "/!KHdvcmtzcGFjZSk/rahcom",
+    "/!KHdvcmtzcGFjZSk",
+    "/_index",
+    "/_head"
+  ]
+}

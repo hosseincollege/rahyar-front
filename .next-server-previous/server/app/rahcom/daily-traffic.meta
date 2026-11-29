@@ -1,0 +1,17 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(workspace)/layout,_N_T_/(workspace)/rahcom/layout,_N_T_/(workspace)/rahcom/daily-traffic/layout,_N_T_/(workspace)/rahcom/daily-traffic/page,_N_T_/rahcom/daily-traffic"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/!KHdvcmtzcGFjZSk/rahcom/daily-traffic/__PAGE__",
+    "/!KHdvcmtzcGFjZSk/rahcom/daily-traffic",
+    "/!KHdvcmtzcGFjZSk/rahcom",
+    "/!KHdvcmtzcGFjZSk",
+    "/_index",
+    "/_head"
+  ]
+}

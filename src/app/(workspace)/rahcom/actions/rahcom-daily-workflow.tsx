@@ -2,7 +2,7 @@
 
 import { DataTable } from '@/components/ui/data-table';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Copy, LoaderCircle, RefreshCw, Save, Search, Trash2, Wrench, X } from 'lucide-react';
 import { iranProvinces, rahcomApi, type RahcomActivity, type RahcomImportedTicket, type RahcomSolarSnapshot, type RahcomWorkflowSystem } from '@/lib/api/rahcom/rahcom-api';
@@ -216,14 +216,16 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
     setEntries((current) => [...current, { systemId: system.id, issue: '', visitType: '', reason: '', performedBy: '', handedOverTo: '' }]);
     setSystemQuery('');
   }
-  function addOtherAction() {
+  const addOtherAction = useCallback(() => {
     dirtyRef.current = true;
     setEntries((current) => [...current, { systemId: `other:${crypto.randomUUID()}`, kind: 'other', subjectName: '', issue: '', visitType: '', reason: '', performedBy: '', handedOverTo: '' }]);
-  }
+  }, []);
 
   useEffect(() => {
-    if (addGeneralRequest > 0) addOtherAction();
-  }, [addGeneralRequest]);
+    if (addGeneralRequest <= 0) return;
+    const frame = window.requestAnimationFrame(() => addOtherAction());
+    return () => window.cancelAnimationFrame(frame);
+  }, [addGeneralRequest, addOtherAction]);
   function patchEntry(systemId: string, patch: Partial<VisitEntry>) {
     dirtyRef.current = true;
     setEntries((current) => current.map((entry) => entry.systemId === systemId ? { ...entry, ...patch } : entry));

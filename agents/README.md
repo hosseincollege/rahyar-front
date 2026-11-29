@@ -2,6 +2,8 @@
 
 This is the shared preference index for the whole Rahyar project, including frontend and backend work. The `AGENTS.md` in the frontend directory is the single project-wide agent guide; do not create separate frontend or backend agent guides. Current topics are grouped by the frontend modules and shared UI. Read the relevant topic before changing that area, and add durable preferences for other project domains here under `agents/` as they arise.
 
+The default target for requested Rahyar code changes is the Windows server site. GitHub and Vercel do not update that server automatically. Follow [the server workflow](shared/server-workflow.md), and use local or Vercel only when the user explicitly names that target.
+
 ## Modules
 
 - [Rahcom](rahcom/README.md)

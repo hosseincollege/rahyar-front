@@ -103,12 +103,15 @@ Whenever assigned a task:
 - **Settings:** Organization identity, accounts, roles, province assignments, preferences, announcements, and Rahcom data administration.
 - **Development:** Restricted development utilities and demo data management.
 - Track remaining audit work and validation evidence in `../AUDIT.md`. Do not restore ERP business modules as roadmap items.
-## Local Changes and Vercel Deployment Workflow
+## Default Environment: Windows Server
 
-- For routine feature work and fixes, make and validate changes in the local project only. Do not deploy to Vercel directly; the user will commit/push through Git and let the connected Vercel project deploy from that source.
-- Keep local source as the source of truth. Do not make dashboard-only or production-only changes that are absent from the repository.
-- Direct Vercel changes or deployments are reserved for an active production incident when they are necessary to restore service. Keep the corresponding source change in the repository so Git-based deployments do not undo the fix.
-- Do not commit, push, or deploy unless the user explicitly asks for that action.
+- Unless the user names another target, Rahyar work is intended for the Windows server site they use, `https://rahyar-erp.ir`. Local development and Vercel are separate targets; use them only when the user explicitly asks for local or Vercel work.
+- The live site is served by Caddy to the frontend process on `127.0.0.1:3115`; the Rahyar API is a separate process on `127.0.0.1:3116`. Frontend server builds use `.next-server`. The source checkout is under `C:\projects\rahyar\rahyar-front`; the backend checkout is under `C:\projects\rahyar\rahyar-back`.
+- The running Windows server does not read the current GitHub branch on each request. A Git commit or push alone does not update it. Build the relevant server artifact from the intended source changes, restart only the corresponding Rahyar process, then verify the public Rahyar domain or API before reporting completion.
+- For frontend changes, use `npm run build:server` and the server frontend process on port `3115`. For backend changes, use the backend's production build and restart its process on port `3116`. Keep the other service, Caddy, and the database running unless the change specifically requires them.
+- Before building, inspect Git status and diffs. Preserve unrelated user changes and exclude unrelated dirty source from the deployment build; use an isolated worktree when needed. Do not treat a successful local build, Git push, Vercel deployment, or stale open browser tab as proof that the Windows server is updated.
+- `C:\projects\start-erp-server.ps1` is a startup helper: it skips services whose ports are already listening. Running it while Rahyar is already running does not deploy a new build or restart the existing process. Check the active process and use the correct server restart path after building.
+- GitHub commits/pushes and Vercel deployments are separate actions. Do not push or deploy to Vercel unless the user explicitly asks; the user's default preference authorizes updating the Windows server for requested Rahyar code changes.
 
 ## Independent Rahyar product scope
 
@@ -173,9 +176,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Local Windows server configuration
+## Windows server configuration
 
-- Keep local development on frontend/API ports 3015/3016. The separate Windows server build uses frontend/API ports 3115/3116; a browser opened at `localhost:3115` uses `localhost:3116`, while domain access uses `https://api.rahyar-erp.ir`. Caddy routes `rahyar-erp.ir` to 3115 and `api.rahyar-erp.ir` to 3116.
+- Keep local development on frontend/API ports 3015/3016. The Windows server uses frontend/API ports 3115/3116; a browser opened at `localhost:3115` uses `localhost:3116`, while domain access uses `https://api.rahyar-erp.ir`. Caddy routes `rahyar-erp.ir` to 3115 and `api.rahyar-erp.ir` to 3116.
 - Preserve server-only build output in `.next-server`; do not reuse Vercel or local-development build output for the Windows server.
 - Rahyar has no demo login or demo account. Do not restore demo credentials, demo account provisioning, or demo users in account import samples.
 - Apply database changes to the existing Windows server database with `npm exec -- prisma migrate deploy --schema=prisma/schema`; preserve the database and migration history.
