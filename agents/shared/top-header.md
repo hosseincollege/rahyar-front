@@ -9,7 +9,7 @@
 - Keep the Latin “Rahyar” label in the normal foreground by default. On desktop, hover over the centered brand capsule highlights both brand labels with the theme's primary color and uses the same `--background` surface as neighboring header icons, with a primary outline, in both themes. On mobile, show only the logo in a compact circle and apply that same hover surface and outline to the circle.
 - Render the account avatar's fallback initial in black on its primary-colored circle.
 - On mobile, keep the toolbar-label/help toggle out of the main header row and put its question-mark icon in the three-dot menu as a labeled toggle. Keep the desktop control in the header.
-- In the Persian mobile three-dot menu, use the short labels «حساب‌ها», «استان‌ها», «پروفایل», and «حالت راهنما». Keep the existing «راهنما» toggle.
+- In the Persian mobile three-dot menu, use the short labels «حساب‌ها», «استان‌ها», «پروفایل», and «حالت». Keep the existing «راهنما» toggle.
 - The Form / Command / AI header control selects the workspace mode. Its accessible label and tooltip must identify the workspace mode and current option, never call the control “Quick mission entry.” On mobile, list the same three modes in the three-dot menu. Follow [workspace-modes.md](workspace-modes.md) for the full behavior contract.
 - Keep the field background and other header controls consistent with the active theme. Do not recolor the query text on hover.
 

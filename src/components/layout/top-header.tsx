@@ -120,7 +120,7 @@ export function TopHeader({
     if (id === 'accountSwitcher') return 'حساب‌ها';
     if (id === 'province') return 'استان‌ها';
     if (id === 'profile') return 'پروفایل';
-    if (id === 'workspaceMode') return 'حالت راهنما';
+    if (id === 'workspaceMode') return 'حالت';
     return message(key);
   };
   const updateHeaderSearchQuery = (query: string) => {
