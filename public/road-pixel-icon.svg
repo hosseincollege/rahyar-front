@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 422 389" fill="none" role="img" aria-label="جاده آبی که در انتها به پیکسل تبدیل می‌شود">
+  <path fill="#2857D9" d="M34 306 238 87 299 145 291 152C286 159 280 165 274 171L88 357C65 343 47 326 34 306Z"/>
+  <path stroke="#2857D9" stroke-width="4" stroke-linecap="square" d="M30 297 239 89"/>
+  <path stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" d="M39 305 244 98"/>
+  <path stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" d="m70 311 58-61"/>
+  <path stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" d="m165 210 51-54"/>
+  <g fill="#2857D9">
+    <path d="M243 45h42v42h-42zM327 45h42v42h-42zM285 87h42v42h-42zM327 129h42v42h-42z"/>
+  </g>
+</svg>

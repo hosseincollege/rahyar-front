@@ -1,7 +1,7 @@
 import { Copy, Check } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 
-export type RahcomInfoField = { label: string; value: string };
+export type RahcomInfoField = { label: string; value: string; key?: string };
 
 export type RahcomInformationWindowProps = {
   expanded: boolean;

@@ -13,7 +13,6 @@ import {
   Monitor,
   Moon,
   ShieldAlert,
-  Workflow,
   Sun,
   UserPlus,
   X,
@@ -21,7 +20,7 @@ import {
 import { useTheme } from '@/components/providers/theme';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { API_BASE_URL } from '@/lib/api-environment';
-import { applyPublicAppearance, fetchPublicBranding, resolvePublicLogoUrl, type PublicBranding } from '@/lib/public-branding';
+import { applyPublicAppearance, fetchPublicBranding, type PublicBranding } from '@/lib/public-branding';
 import { uiMessage } from '@/lib/ui-messages';
 import type { UiMessage } from '@/lib/languages/types';
 
@@ -122,7 +121,7 @@ export function PublicHeader() {
               href="/login"
               aria-label={message('publicHeaderLogin')}
               title={message('publicHeaderLogin')}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--foreground)] transition-all duration-200 hover:bg-[var(--surface-hover)]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <LogIn size={18} />
             </Link>
@@ -132,7 +131,7 @@ export function PublicHeader() {
                 href="/register"
                 aria-label={message('publicHeaderRegister')}
                 title={message('publicHeaderRegister')}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--foreground)] transition-all duration-200 hover:bg-[var(--surface-hover)]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <UserPlus size={18} />
               </Link>
@@ -143,7 +142,7 @@ export function PublicHeader() {
                 aria-label={message('publicHeaderRegister')}
                 title={message('publicHeaderRegister')}
                 disabled={hasUsers === null}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--foreground)] transition-all duration-200 hover:bg-[var(--surface-hover)] disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
               >
                 <UserPlus size={18} />
               </button>
@@ -154,7 +153,7 @@ export function PublicHeader() {
               onClick={cycleTheme}
               aria-label={message('changeTheme')}
               title={themeTitle}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--foreground)] transition-all duration-200 hover:bg-[var(--surface-hover)]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ThemeIcon size={18} />
             </button>
@@ -168,7 +167,7 @@ export function PublicHeader() {
           aria-label={message('publicHeaderHome')}
         >
           <div className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl ${logoShadowClass}`}>
-            {branding?.logoUrl ? <Image src={resolvePublicLogoUrl(branding.logoUrl) || ''} alt={message('organizationLogo')} width={32} height={32} unoptimized className="h-full w-full object-contain" onError={() => setBranding((current) => current ? { ...current, logoUrl: null } : current)} /> : <Workflow size={23} className="text-primary" />}
+            <Image src="/road-pixel-icon.svg" alt="" aria-hidden="true" width={48} height={48} unoptimized className="h-full w-full object-contain" />
           </div>
 
           <span className="absolute right-[calc(100%+0.0625rem)] top-1/2 hidden w-max max-w-[min(24vw,15rem)] -translate-y-1/2 truncate text-left text-sm font-black tracking-tight text-[var(--foreground)] sm:block">{branding?.name || 'Rahyar'}</span>

@@ -12,7 +12,6 @@ import 'leaflet/dist/leaflet.css';
 import { formatRahcomCoordinates, rahcomApi, type RahcomImportedTicket, type RahcomRoadListSnapshot, type RahcomSolarSnapshot, type RahcomSystem, type RahcomTrafficSnapshot } from '@/lib/api/rahcom/rahcom-api';
 import { getCurrentUser } from '@/lib/api/shared/auth-api';
 import { RahcomSystemHistory } from '@/app/(workspace)/rahcom/_shared/rahcom-system-history';
-import { rahcomAxisColor } from '@/lib/api/rahcom/rahcom-axes';
 import { failedRahcomSystemCodes, failedRahcomSystemKeys, rahcomSystemKey, rahcomProvinceFromLabel, isRahcomIncidentValue, latestRahcomSolarSnapshotForToday, tehranDateKey } from '@/lib/api/rahcom/solar-status';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
@@ -128,6 +127,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   const fittedProvince = useRef<string | null>(null);
   const fittedSystemsView = useRef('');
   const [mapReady, setMapReady] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState<number | null>(null);
   const [location, setLocation] = useState<Point | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
@@ -147,15 +147,6 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   const { locale } = usePreferences();
   const { date } = useRahcomDate();
   const t = useCallback((key: Parameters<typeof uiMessage>[1]) => uiMessage(locale, key), [locale]);
-  const activeAxisBySystem = useMemo(() => {
-    const labels = new Map<string, string>();
-    for (const system of systems) {
-      const label = [system.axisCode?.trim(), system.announcedAxis?.trim()].filter(Boolean).join(' - ');
-      if (label) labels.set(rahcomSystemKey(system.province, system.systemCode), label);
-    }
-    return labels;
-  }, [systems]);
-  const axisOptions = useMemo(() => [...new Set(activeAxisBySystem.values())].sort((left, right) => left.localeCompare(right, 'en', { numeric: true, sensitivity: 'base' })), [activeAxisBySystem]);
   const todaySolarSnapshot = useMemo(() => latestRahcomSolarSnapshotForToday(solarSnapshots, date || todayDateKey), [solarSnapshots, date, todayDateKey]);
   const selectedSolarSnapshot = solarSnapshots.find((snapshot) => snapshot.id === selectedSolarSnapshotId && tehranDateKey(snapshot.capturedAt) === (date || todayDateKey)) ?? todaySolarSnapshot;
   const failedSolarCodes = useMemo(() => selectedSolarSnapshot ? failedRahcomSystemCodes(selectedSolarSnapshot) : new Set<string>(), [selectedSolarSnapshot]);
@@ -569,8 +560,11 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
     const updateSystemCodeLabels = () => {
       const zoom = map.getZoom();
       const container = map.getContainer();
+      setZoomLevel(Math.max(1, Math.round(zoom) - Math.round(map.getMinZoom()) + 1));
       container.classList.toggle('rahcom-system-codes-visible', zoom >= 8);
       container.style.setProperty('--rahcom-system-code-size', `${Math.min(32, 18 + Math.max(0, zoom - 8) * 1.8)}px`);
+      const markerScale = Math.max(0.5, Math.min(1, 0.5 + (zoom - 5) * 0.1));
+      container.style.setProperty('--rahcom-system-marker-scale', markerScale.toFixed(2));
     };
     updateSystemCodeLabels();
     map.on('zoomend', updateSystemCodeLabels);
@@ -578,6 +572,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       map.off('zoomend', updateSystemCodeLabels);
       map.getContainer().classList.remove('rahcom-system-codes-visible');
       map.getContainer().style.removeProperty('--rahcom-system-code-size');
+      map.getContainer().style.removeProperty('--rahcom-system-marker-scale');
     };
   }, [mapReady]);
 
@@ -592,21 +587,20 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       const layer = systemsLayer.current; layer.clearLayers();
       const nextSystemMarkers = new Map<string, Marker>();
       const markers: Marker[] = [];
+      const markerSystems = new Map<Marker, RahcomSystem>();
       mapSystems.forEach((system) => {
         const systemCode = rahcomSystemKey(system.province, system.systemCode);
-        const axisLabel = activeAxisBySystem.get(systemCode);
         const popupAxisName = system.announcedAxis?.trim() ?? '';
-        const markerColor = axisLabel ? rahcomAxisColor(axisLabel, axisOptions) : '#64748b';
         const systemIcon = divIcon({
-          className: '', iconSize: [19, 24], iconAnchor: [9.5, 23],
-          html: `<svg aria-hidden="true" width="19" height="24" viewBox="0 0 24 30" style="display:block;filter:drop-shadow(0 1px 2px #0008)"><path d="M12 29S1 17 1 12a11 11 0 1 1 22 0c0 5-11 17-11 17Z" fill="${markerColor}" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#fff" fill-opacity=".92"/></svg>`,
+          className: '', iconSize: [18, 18], iconAnchor: [9, 9],
+          html: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="display:block;filter:drop-shadow(0 1px 2px #0008)"><g style="transform:scale(var(--rahcom-system-marker-scale, 1));transform-origin:9px 9px"><circle cx="9" cy="9" r="7.5" fill="var(--primary, #2563eb)" stroke="var(--background, #fff)" stroke-width="2"/></g></svg>',
         });
         const marker = leafletMarker([system.latitude, system.longitude], { icon: systemIcon, draggable: false })
           .bindTooltip(escapeHtml(system.systemCode.trim()), { permanent: true, direction: 'top', offset: [0, -2], className: 'rahcom-system-code-tooltip', opacity: 1, interactive: true })
           .bindPopup(systemPopupHtml(system, popupAxisName, popupLabels, canManage, false, ''), { closeButton: false, minWidth: Math.min(220, window.innerWidth - 32), maxWidth: Math.min(window.innerWidth - 32, 340), className: 'rahcom-map-system-popup', autoPanPadding: [16, 16] });
-        marker.on('tooltipopen', (event) => event.tooltip.getElement()?.style.setProperty('--rahcom-axis-code-color', markerColor));
         marker.addTo(layer);
         markers.push(marker);
+        markerSystems.set(marker, system);
         nextSystemMarkers.set(systemCode, marker);
 
         marker.on('popupopen', ({ popup }) => {
@@ -725,12 +719,70 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
         const placed: DOMRect[] = [];
         const markerBounds = markers.map((marker) => ({ marker, bounds: marker.getElement()?.getBoundingClientRect() })).filter((item): item is { marker: Marker; bounds: DOMRect } => Boolean(item.bounds));
         const gap = 5;
+        const zoomLevel = Math.max(1, Math.round(map.getZoom()) - Math.round(map.getMinZoom()) + 1);
+        const groupPrefixLabels = !mapSourceFilterActive && !normalizedMapSearchQuery && zoomLevel === 6;
+        const prefixCandidates: Array<{ marker: Marker; element: HTMLElement; prefix: string; x: number; y: number }> = [];
         for (const marker of markers) {
           const element = marker.getTooltip()?.getElement();
-          if (!element || getComputedStyle(element).display === 'none') continue;
+          const system = markerSystems.get(marker);
+          if (!element || !system || getComputedStyle(element).display === 'none') continue;
+          element.textContent = system.systemCode.trim();
           element.style.visibility = 'visible';
           element.style.marginLeft = '0px';
           element.style.marginTop = '0px';
+          if (!groupPrefixLabels) continue;
+          const prefix = normalizeMapSearchText(system.systemCode).match(/^\d{3}/)?.[0];
+          if (!prefix) continue;
+          const point = map.latLngToContainerPoint(marker.getLatLng());
+          if (point.x < -56 || point.y < -56 || point.x > mapBounds.width + 56 || point.y > mapBounds.height + 56) continue;
+          prefixCandidates.push({ marker, element, prefix, x: point.x, y: point.y });
+        }
+        if (groupPrefixLabels && prefixCandidates.length > 1) {
+          const parents = prefixCandidates.map((_, index) => index);
+          const findRoot = (index: number): number => {
+            if (parents[index] !== index) parents[index] = findRoot(parents[index]);
+            return parents[index];
+          };
+          const join = (left: number, right: number) => {
+            const leftRoot = findRoot(left);
+            const rightRoot = findRoot(right);
+            if (leftRoot !== rightRoot) parents[rightRoot] = leftRoot;
+          };
+          const cellSize = 56;
+          const grid = new Map<string, number[]>();
+          prefixCandidates.forEach((item, index) => {
+            const cellX = Math.floor(item.x / cellSize);
+            const cellY = Math.floor(item.y / cellSize);
+            for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) {
+              for (const neighborIndex of grid.get(`${item.prefix}:${cellX + dx}:${cellY + dy}`) ?? []) {
+                const neighbor = prefixCandidates[neighborIndex];
+                if (Math.hypot(item.x - neighbor.x, item.y - neighbor.y) <= cellSize) join(index, neighborIndex);
+              }
+            }
+            const key = `${item.prefix}:${cellX}:${cellY}`;
+            grid.set(key, [...(grid.get(key) ?? []), index]);
+          });
+          const groups = new Map<number, number[]>();
+          prefixCandidates.forEach((_, index) => {
+            const root = findRoot(index);
+            groups.set(root, [...(groups.get(root) ?? []), index]);
+          });
+          for (const indexes of groups.values()) {
+            if (indexes.length < 2) continue;
+            const center = indexes.reduce((point, index) => ({ x: point.x + prefixCandidates[index].x / indexes.length, y: point.y + prefixCandidates[index].y / indexes.length }), { x: 0, y: 0 });
+            const representative = indexes.reduce((best, index) => {
+              const item = prefixCandidates[index];
+              const selected = prefixCandidates[best];
+              return Math.hypot(item.x - center.x, item.y - center.y) < Math.hypot(selected.x - center.x, selected.y - center.y) ? index : best;
+            }, indexes[0]);
+            const prefix = prefixCandidates[representative].prefix;
+            prefixCandidates[representative].element.textContent = prefix.replace(/\d/g, (digit) => new Intl.NumberFormat(locale, { useGrouping: false }).format(Number(digit)));
+            for (const index of indexes) if (index !== representative) prefixCandidates[index].element.style.visibility = 'hidden';
+          }
+        }
+        for (const marker of markers) {
+          const element = marker.getTooltip()?.getElement();
+          if (!element || getComputedStyle(element).display === 'none' || element.style.visibility === 'hidden') continue;
           const base = element.getBoundingClientRect();
           const candidates: Array<[number, number]> = [[0, 0]];
           for (let row = 1; row <= 2; row += 1) candidates.push([0, -row * (base.height + gap)]);
@@ -798,7 +850,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       if (scheduleLabelLayout) map.off('zoomend moveend resize', scheduleLabelLayout);
       if (labelLayoutFrame) window.cancelAnimationFrame(labelLayoutFrame);
     };
-  }, [mapReady, mapSystems, t, popupLabels, province, provinceBoundary, focusProvince, canManage, mapSourceFilterActive, mapFilterSource, showMapIncidents, axisOptions, activeAxisBySystem, normalizedMapSearchQuery]);
+  }, [mapReady, mapSystems, t, popupLabels, province, provinceBoundary, focusProvince, canManage, mapSourceFilterActive, mapFilterSource, showMapIncidents, normalizedMapSearchQuery]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
@@ -865,6 +917,9 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   return (
     <div className={`rahcom-osm-map relative h-full w-full overflow-hidden ${resolvedTheme === 'dark' ? 'rahcom-osm-map-dark' : ''}`}>
       <div ref={mapElement} className="absolute inset-0 z-0" />
+      {zoomLevel !== null && <div aria-label={`${locale === 'fa' ? 'مرحلهٔ زوم' : 'Zoom level'} ${new Intl.NumberFormat(locale).format(zoomLevel)}`} className="pointer-events-none absolute left-3 top-3 z-[800] rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
+        {new Intl.NumberFormat(locale).format(zoomLevel)}
+      </div>}
       {routeSystem ? <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-transparent p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setRouteSystem(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="rahcom-map-route-title" className="w-full max-w-xs rounded-2xl border border-border bg-card p-3 shadow-2xl">
           <div className="flex items-start justify-between gap-3">

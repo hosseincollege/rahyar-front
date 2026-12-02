@@ -207,6 +207,7 @@ export interface UserItem {
   nationalId?: string | null;
   status?: string;
   isSystemUser?: boolean;
+  isOrganizationOwner?: boolean;
   role?: string | null;
   roleKey?: string | null;
   roles?: UserRoleItem[] | string[];
@@ -533,9 +534,15 @@ export const settingsApi = {
     orgId: string,
   ): Promise<UserItem[]> {
     const id = assertOrgId(orgId);
+    const payload = users.map((user) => {
+      const editableUser = { ...user };
+      delete editableUser.branchName;
+      delete editableUser.departmentName;
+      return editableUser;
+    });
     return apiClient.put<UserItem[], UserItem[]>(
       `/settings/users/${id}`,
-      users,
+      payload,
     );
   },
 
@@ -546,6 +553,11 @@ export const settingsApi = {
     return apiClient.delete<UserItem[]>(
       `/settings/users/${organization}/${user}`,
     );
+  },
+
+  async removeAllUsers(orgId: string): Promise<UserItem[]> {
+    const organization = assertOrgId(orgId);
+    return apiClient.delete<UserItem[]>(`/settings/users/${organization}/bulk`);
   },
 
   async getRoles(orgId: string): Promise<RoleItem[]> {

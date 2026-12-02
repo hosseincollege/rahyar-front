@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { CarFront, Check, ClipboardList, Copy, Images, Info, MapPin, MapPinned, Maximize2, Minimize2, Pencil, Warehouse, X, Zap } from 'lucide-react';
+import { CarFront, Cctv, Check, ClipboardList, Copy, Images, Info, MapPin, MapPinned, Maximize2, Minimize2, Pencil, X, Zap } from 'lucide-react';
 import { hasRahcomCoordinates, iranProvinces, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { formatRahcomCoordinates } from '@/lib/api/rahcom/rahcom-api';
 import { rahcomLongOutageReasonLabel } from '@/lib/api/rahcom/solar-status';
@@ -12,6 +12,8 @@ import { RahcomInformation, RahcomInformationWindow } from '@/components/rahcom/
 import { RahcomInformationDetails, type RahcomInformationSection } from '@/components/rahcom/information-details';
 import { RahcomElectricity } from '@/components/rahcom/electricity';
 import { RahcomSite } from '@/components/rahcom/site';
+import { RahcomMissionDetails } from '@/components/rahcom/mission-details';
+import type { RahcomMissionPopupField } from '@/components/rahcom/mission';
 import type { RahcomElectricityDetail } from '@/components/rahcom/electricity';
 import type { RahcomInfoField } from '@/components/rahcom/information';
 import { usePreferences } from '@/components/providers/preferences-provider';
@@ -21,7 +23,7 @@ export type { RahcomElectricityDetail } from '@/components/rahcom/electricity';
 export type { RahcomInfoField } from '@/components/rahcom/information';
 
 type PopupPosition = { top: number; left: number; maxWidth: number; maxHeight: number };
-type RowInfoPopup = { title: string; systemCode: string; fields: RahcomInfoField[]; position: PopupPosition; trigger: HTMLButtonElement; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onShowAttachments?: () => void; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; kind?: 'site' };
+type RowInfoPopup = { title: string; systemCode: string; fields: RahcomInfoField[]; position: PopupPosition; trigger: HTMLButtonElement; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onShowAttachments?: () => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; kind?: 'site' | 'mission' };
 
 function getWorkspaceMainBounds() {
   const workspaceMain = document.querySelector<HTMLElement>('[data-workspace-main]');
@@ -30,7 +32,7 @@ function getWorkspaceMainBounds() {
   return pageMain?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
 }
 
-export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trigger?: HTMLElement | null, point?: { x: number; y: number }, systemCode = '', system?: RahcomSystem | null, onEdit?: () => void, electricityDetails?: RahcomElectricityDetail[], previewBeforeCopy = false, kind?: 'site', editValue?: string, onSaveEdit?: (value: string) => void, onShowAttachments?: () => void) {
+export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trigger?: HTMLElement | null, point?: { x: number; y: number }, systemCode = '', system?: RahcomSystem | null, onEdit?: () => void, electricityDetails?: RahcomElectricityDetail[], previewBeforeCopy = false, kind?: 'site' | 'mission', editValue?: string, onSaveEdit?: (value: string) => void, onShowAttachments?: () => void, onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>) {
   const resolvedCode = systemCode || fields.find((field) => /system\s*code|کد\s*(?:سامانه|ایستگاه)/i.test(field.label))?.value || '';
   const resolvedTitle = fields.find((field) => /system\s*name|systemname|نام\s*(?:سامانه|ایستگاه)|nome.*sistema|nom.*système|nombre.*sistema|назван.*систем|系统名称|システム名|اسم النظام/i.test(field.label) && field.value.trim())?.value || title;
   const systemFields = fields.filter((field) => field.value.trim() !== '' && field.value !== resolvedCode && field.value !== resolvedTitle && /axis|محور|استان|province|província|provincia|провинц|محافظة|المحافظ|ولاية|จังหวัด|省/i.test(field.label));
@@ -46,23 +48,28 @@ export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trig
   document.querySelector<HTMLButtonElement>('[data-rahcom-info-trigger][aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
   popupTrigger.setAttribute('data-rahcom-info-trigger', '');
   popupTrigger.setAttribute('aria-expanded', 'true');
-  window.dispatchEvent(new CustomEvent<RowInfoPopup>('rahyar:row-info-open', { detail: { title: resolvedTitle, systemCode: resolvedCode, fields: system ? systemFields : fields, system, onEdit, onSaveEdit, onShowAttachments, editValue, electricityDetails, previewBeforeCopy, kind, position: { top, left, maxWidth, maxHeight }, trigger: popupTrigger } }));
+  window.dispatchEvent(new CustomEvent<RowInfoPopup>('rahyar:row-info-open', { detail: { title: resolvedTitle, systemCode: resolvedCode, fields: system ? systemFields : fields, system, onEdit, onSaveEdit, onShowAttachments, onSaveMission, editValue, electricityDetails, previewBeforeCopy, kind, position: { top, left, maxWidth, maxHeight }, trigger: popupTrigger } }));
 }
 
 export function RahcomSiteIcon({ size = 17 }: { size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-7 18M12 3l7 18M8 13h8M6.5 17h11M10 8h4M10 3h4" /></svg>;
 }
 
-export function RahcomInfoHeader({ icon = 'info' }: { icon?: 'info' | 'tower' | 'mission' | 'warehouse' }) {
-  return <span role="img" aria-label={icon === 'warehouse' ? 'انبار' : icon === 'mission' ? 'ماموریت' : '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0631\u062f\u06cc\u0641'} className="inline-grid size-5 place-items-center text-muted-foreground">{icon === 'tower' ? <RahcomSiteIcon size={15} /> : icon === 'mission' ? <CarFront size={15} /> : icon === 'warehouse' ? <Warehouse size={15} /> : <Info size={15} />}</span>;
+function RahcomBoxIcon({ size = 16 }: { size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 4.5L12 12 3 7.5 12 3Z" /><path d="M3 7.5v9l9 4.5 9-4.5v-9" /><path d="M12 12v9" /></svg>;
 }
 
-export function RahcomRowInfo({ title, systemCode = '', fields, system, onEdit, onSaveEdit, editValue, electricityDetails, previewBeforeCopy = false, icon = 'info', kind }: { title: string; systemCode?: string; fields: RahcomInfoField[]; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; icon?: 'info' | 'tower' | 'mission' | 'warehouse'; kind?: 'site' }) {
+export function RahcomInfoHeader({ icon = 'info' }: { icon?: 'info' | 'tower' | 'mission' | 'warehouse' | 'camera' }) {
+  return <span role="img" aria-label={icon === 'warehouse' ? 'انبار' : icon === 'mission' ? 'ماموریت' : '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0631\u062f\u06cc\u0641'} className="inline-grid size-5 place-items-center text-muted-foreground">{icon === 'tower' ? <RahcomSiteIcon size={15} /> : icon === 'mission' ? <CarFront size={15} /> : icon === 'warehouse' ? <RahcomBoxIcon size={15} /> : icon === 'camera' ? <Cctv size={20} style={{ transform: 'scaleX(-1)' }} /> : <Info size={15} />}</span>;
+}
+
+export function RahcomRowInfo({ title, systemCode = '', fields, system, onEdit, onSaveEdit, onSaveMission, editValue, electricityDetails, previewBeforeCopy = false, icon = 'info', kind, matchToolbarSize = false }: { title: string; systemCode?: string; fields: RahcomInfoField[]; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; icon?: 'info' | 'tower' | 'mission' | 'warehouse' | 'camera'; kind?: 'site' | 'mission'; matchToolbarSize?: boolean }) {
   const infoLabel = icon === 'mission' ? 'اطلاعات ماموریت' : '\u0627\u0637\u0644\u0627\u0639\u0627\u062a';
+  const iconSize = icon === 'camera' ? 20 : matchToolbarSize ? 17 : 16;
   return <button type="button" aria-label={`${infoLabel} ${title}`} title={`${infoLabel} ${title}`} aria-haspopup="dialog" aria-expanded="false" onClick={(event) => {
       event.stopPropagation();
-      openRahcomRowInfo(title, fields, event.currentTarget, { x: event.clientX, y: event.clientY }, system?.systemCode || systemCode, system, onEdit, electricityDetails, previewBeforeCopy, kind, editValue, onSaveEdit);
-    }} className="inline-grid size-7 place-items-center rounded-full text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" data-rahcom-info-trigger>{icon === 'tower' ? <RahcomSiteIcon /> : icon === 'mission' ? <CarFront size={16} /> : icon === 'warehouse' ? <Warehouse size={16} /> : <Info size={16} />}</button>;
+      openRahcomRowInfo(title, fields, event.currentTarget, { x: event.clientX, y: event.clientY }, system?.systemCode || systemCode, system, onEdit, electricityDetails, previewBeforeCopy, kind, editValue, onSaveEdit, undefined, onSaveMission);
+    }} className={`inline-grid ${matchToolbarSize ? 'size-9' : 'size-7'} place-items-center rounded-full text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`} data-rahcom-info-trigger>{icon === 'tower' ? <RahcomSiteIcon size={iconSize} /> : icon === 'mission' ? <CarFront size={iconSize} /> : icon === 'warehouse' ? <RahcomBoxIcon size={iconSize} /> : icon === 'camera' ? <Cctv size={iconSize} style={{ transform: 'scaleX(-1)' }} /> : <Info size={iconSize} />}</button>;
 }
 
 export function RahcomRowInfoHost() {
@@ -77,6 +84,10 @@ export function RahcomRowInfoHost() {
   const [panel, setPanel] = useState<'location' | 'history' | 'electricity' | null>(null);
   const [editingSiteType, setEditingSiteType] = useState(false);
   const [siteTypeDraft, setSiteTypeDraft] = useState('');
+  const [editingMission, setEditingMission] = useState(false);
+  const [missionDraft, setMissionDraft] = useState<RahcomMissionPopupField[]>([]);
+  const [missionSaving, setMissionSaving] = useState(false);
+  const [missionSaveError, setMissionSaveError] = useState('');
   const activeTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const openPopup = (event: Event) => {
@@ -90,6 +101,10 @@ export function RahcomRowInfoHost() {
       setPanel(null);
       setEditingSiteType(false);
       setSiteTypeDraft(nextPopup.editValue ?? '');
+      setEditingMission(false);
+      setMissionDraft(nextPopup.fields as RahcomMissionPopupField[]);
+      setMissionSaving(false);
+      setMissionSaveError('');
       flushSync(() => setPopup(nextPopup));
     };
     window.addEventListener('rahyar:row-info-open', openPopup);
@@ -106,6 +121,8 @@ export function RahcomRowInfoHost() {
     popup?.trigger.setAttribute('aria-expanded', 'false');
     setPanel(null);
     setEditingSiteType(false);
+    setEditingMission(false);
+    setMissionSaving(false);
     flushSync(() => setPopup(null));
   };
   if (!popup || typeof document === 'undefined') return null;
@@ -121,6 +138,23 @@ export function RahcomRowInfoHost() {
     popup.onSaveEdit?.(value);
     setPopup((current) => current ? { ...current, editValue: value } : current);
     setEditingSiteType(false);
+  };
+  const updateMissionDraft = (key: RahcomMissionPopupField['key'], value: string) => {
+    setMissionDraft((current) => current.map((field) => field.key === key ? { ...field, value } : field));
+  };
+  const saveMission = async () => {
+    if (!popup.onSaveMission || missionSaving) return;
+    setMissionSaving(true);
+    setMissionSaveError('');
+    try {
+      await popup.onSaveMission(missionDraft);
+      setPopup((current) => current ? { ...current, fields: missionDraft } : current);
+      setEditingMission(false);
+    } catch (error) {
+      setMissionSaveError(error instanceof Error ? error.message : 'ذخیرهٔ مأموریت انجام نشد.');
+    } finally {
+      setMissionSaving(false);
+    }
   };
   const electricityDetails = [
     ...(popup.system?.electricityBillId ? [{ label: '\u0634\u0646\u0627\u0633\u0647 \u0642\u0628\u0636 \u0628\u0631\u0642', value: popup.system.electricityBillId }] : []),
@@ -226,10 +260,13 @@ export function RahcomRowInfoHost() {
         <div className={`rahcom-popup-actions${expanded ? ' rahcom-popup-actions-expanded' : ''}`}>
           <button type="button" className="danger" onClick={close} aria-label="بستن" title="بستن"><X size={16} /></button>
           {popup.onShowAttachments && <button type="button" onClick={() => { popup.onShowAttachments?.(); close(); }} aria-label="نمایش تصاویر سند" title="نمایش تصاویر سند"><Images size={16} /></button>}
-          {editingSiteType && popup.onSaveEdit ? <>
+          {editingMission && popup.onSaveMission ? <>
+            <button type="button" onClick={() => void saveMission()} disabled={missionSaving} aria-label="ذخیرهٔ مأموریت" title="ذخیرهٔ مأموریت" className="disabled:opacity-50">{missionSaving ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Check size={16} />}</button>
+            <button type="button" onClick={() => { setMissionDraft(popup.fields as RahcomMissionPopupField[]); setMissionSaveError(''); setEditingMission(false); }} disabled={missionSaving} aria-label="انصراف از ویرایش" title="انصراف از ویرایش"><X size={16} /></button>
+          </> : editingSiteType && popup.onSaveEdit ? <>
             <button type="button" onClick={saveSiteType} aria-label={uiMessage(locale, 'rahcomSave')} title={uiMessage(locale, 'rahcomSave')}><Check size={16} /></button>
             <button type="button" onClick={() => setEditingSiteType(false)} aria-label={uiMessage(locale, 'rahcomCancel')} title={uiMessage(locale, 'rahcomCancel')}><X size={16} /></button>
-          </> : (popup.onEdit || popup.onSaveEdit) && <button type="button" onClick={() => {
+          </> : popup.kind === 'mission' && popup.onSaveMission ? <button type="button" onClick={() => { setMissionDraft((popup.fields as RahcomMissionPopupField[]).map((field) => ({ ...field, value: field.value === '—' ? '' : field.value }))); setMissionSaveError(''); setEditingMission(true); }} aria-label="ویرایش مأموریت" title="ویرایش مأموریت"><Pencil size={16} /></button> : (popup.onEdit || popup.onSaveEdit) && <button type="button" onClick={() => {
             if (popup.kind === 'site' && popup.onSaveEdit) {
               setSiteTypeDraft(popup.editValue ?? 'USO');
               setEditingSiteType(true);
@@ -247,9 +284,11 @@ export function RahcomRowInfoHost() {
           {popup.system && <button type="button" data-popup-action="expand" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} aria-label={expanded ? 'کوچک‌کردن پنجره' : 'نمایش جزئیات سامانه'} title={expanded ? 'کوچک‌کردن پنجره' : 'نمایش جزئیات سامانه'}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
         </div>
         {panel === 'electricity' && <RahcomElectricity details={electricityDetails} copiedKey={electricityCopiedKey} onCopy={copyElectricityDetail} />}
-        {expanded && <RahcomInformationDetails sections={expandedSections} />}
+        {expanded && (popup.kind === 'mission'
+          ? <RahcomMissionDetails fields={missionDraft} editing={editingMission} onChange={updateMissionDraft} error={missionSaveError} />
+          : <RahcomInformationDetails sections={expandedSections} />)}
         {panel === 'location' && popup.system && hasRahcomCoordinates(popup.system) && <div className="mt-1 flex min-h-9 items-center gap-1.5 text-xs">
-          {coordinates && <><bdi dir="ltr" className="min-w-0 shrink-0 text-end text-foreground">{coordinates}</bdi><button type="button" onClick={() => { void navigator.clipboard.writeText(coordinates).then(() => { setCoordinatesCopied(true); window.setTimeout(() => setCoordinatesCopied(false), 900); }); }} className="rahcom-popup-icon-button rounded-md" aria-label="کپی مختصات" title="کپی مختصات">{coordinatesCopied ? <Check size={16} /> : <Copy size={16} />}</button><a href={googleMapsUrl()} target="_blank" rel="noreferrer" className="rahcom-popup-icon-button rounded-md font-bold text-base text-[#4285f4] hover:bg-muted" aria-label="Google Maps" title="Google Maps">G</a><button type="button" onClick={() => { if (!popup.system) return; window.sessionStorage.setItem('rahyar-rahcom-focus-system', popup.system.id); close(); window.location.assign('/rahcom/map'); }} className="rahcom-popup-icon-button rounded-md" aria-label="نمایش سامانه روی نقشه" title="نمایش روی نقشه"><MapPinned size={16} /></button></>}
+          {coordinates && <><bdi dir="ltr" className="min-w-0 shrink-0 text-end text-foreground">{coordinates}</bdi><button type="button" onClick={() => { void navigator.clipboard.writeText(coordinates).then(() => { setCoordinatesCopied(true); window.setTimeout(() => setCoordinatesCopied(false), 900); }); }} className="rahcom-popup-icon-button rounded-md" aria-label="کپی مختصات" title="کپی مختصات">{coordinatesCopied ? <Check size={16} /> : <Copy size={16} />}</button><a href={googleMapsUrl()} target="_blank" rel="noreferrer" className="rahcom-popup-icon-button rounded-md font-bold text-base text-[#4285f4] hover:bg-muted" aria-label="Google Maps" title="Google Maps">G</a><button type="button" onClick={() => { if (!popup.system) return; window.dispatchEvent(new CustomEvent('rahyar:show-system-on-map', { detail: { systemId: popup.system.id, systemCode: popup.system.systemCode } })); close(); }} className="rahcom-popup-icon-button rounded-md" aria-label="نمایش سامانه روی نقشه" title="نمایش روی نقشه"><MapPinned size={16} /></button></>}
           {!coordinates && <span className="px-2 py-1 text-muted-foreground">مختصات برای این سامانه ثبت نشده است.</span>}
         </div>}
         {panel === 'history' && <div className="mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-background p-2">{popup.system ? <RahcomSystemHistory system={popup.system} /> : <span className="text-xs text-muted-foreground">سامانهٔ متناظر پیدا نشد.</span>}</div>}

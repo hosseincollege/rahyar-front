@@ -1,0 +1,9 @@
+Development backups
+
+Development > Backups is organization-scoped and restricted to organization administrators. The administrator selects automatic or manual mode, creates a current full backup, and downloads the latest copy for Electricity, Inventory, or Invoices.
+
+Manual mode writes a timestamped compressed JSON backup only when the administrator selects Save backup. Automatic mode first creates a baseline, then refreshes the affected module's latest backup after each successful write to bill identifiers and system electricity-bill assignments, inventory entries and requests, invoice lists, and invoice attachments. Automatic updates overwrite the module's latest copy; manual saves also retain timestamped copies.
+
+The API stores backups outside the build output in `RAHYAR_BACKUP_DIR`, or in `data-backups` under its working directory when that variable is unset. Organization IDs are used to keep backup folders separate. Invoice attachment bytes are included when the stored file is available. The mode defaults to manual.
+
+Implementation: `rahyar-front/src/app/(workspace)/development/backups/page.tsx`, `rahyar-front/src/lib/api/development-api.ts`, `rahyar-back/src/core/backups`, and the backup hooks in `rahyar-back/src/rahcom/rahcom.service.ts`.

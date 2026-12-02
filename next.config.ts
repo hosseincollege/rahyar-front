@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 import packageJson from "./package.json";
 
 const nextConfig: NextConfig = {
-  distDir: process.env.RAHYAR_SERVER_MODE === '1' ? '.next-server' : '.next',
+  distDir: process.env.RAHYAR_SERVER_MODE === '1'
+    ? (process.env.RAHYAR_SERVER_BUILD_DIR || '.next-server')
+    : '.next',
   outputFileTracingIncludes: {
     '/api/provinces/isfahan/systems': ['./src/province-backup/ESF-systems.xlsx'],
     '/api/provinces/isfahan/sites': ['./src/province-backup/ESF-sites.xlsx'],
@@ -34,6 +36,14 @@ const nextConfig: NextConfig = {
       { source: '/reports/:path*', destination: '/statistics/reports/:path*', permanent: true },
       { source: '/business-intelligence', destination: '/statistics/business-intelligence', permanent: true },
       { source: '/business-intelligence/:path*', destination: '/statistics/business-intelligence/:path*', permanent: true },
+    ];
+  },
+  async rewrites() {
+    return [
+      { source: '/rahcom/bill-identifiers', destination: '/documents/rahcom/bill-identifiers' },
+      { source: '/rahcom/inventory', destination: '/documents/rahcom/inventory' },
+      { source: '/rahcom/invoices', destination: '/documents/rahcom/invoices' },
+      { source: '/rahcom/sites', destination: '/documents/rahcom/sites' },
     ];
   },
 };

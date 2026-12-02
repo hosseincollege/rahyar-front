@@ -259,11 +259,6 @@ table tbody > tr:nth-child(even) > td:not([colspan]) {
 
 /* Keep horizontal table gestures inside the two wide imported-data pages. */
 @media (max-width: 767px) {
-  html:has(.rahcom-horizontal-overflow-page),
-  body:has(.rahcom-horizontal-overflow-page) {
-    overflow-x: clip;
-  }
-
   .rahcom-horizontal-overflow-page {
     width: 100%;
     min-width: 0;
@@ -1388,7 +1383,7 @@ svg {
 .leaflet-tooltip.rahcom-system-code-tooltip {
   border: 0;
   background: transparent;
-  color: var(--rahcom-axis-code-color, #64748b);
+  color: var(--primary, #2563eb);
   direction: ltr;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--rahcom-system-code-size, 1.125rem);
@@ -1410,7 +1405,7 @@ svg {
 }
 
 html.dark .leaflet-tooltip.rahcom-system-code-tooltip {
-  color: color-mix(in srgb, var(--rahcom-axis-code-color, #64748b) 58%, #fff);
+  color: var(--primary, #3b82f6);
   -webkit-text-stroke-color: #030712;
 }
 

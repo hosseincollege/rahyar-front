@@ -1,0 +1,11 @@
+Workflow engine
+
+The workflow module provides a generic persisted instance/event engine with per-process definitions. Its first process is a new mission request flow.
+
+Mission sequence: register request -> assigned mission owner reviews the mission details and kilometers -> owner confirmation assigns the next province sequence number -> organization administrator approves or rejects -> assigned accounting user records a transfer reference -> accounting user marks payment complete. The owner can return a request with a note. All actions are stored in the event history.
+
+Workflow instances are scoped to the active organization and selected province. Assignees must be active organization members assigned to that province. The backend controls action eligibility and number allocation; the UI mirrors the allowed actions it returns.
+
+Existing imported mission spreadsheet rows are not converted into workflow requests. Transfer and payment steps currently record human-entered references/status only and do not create accounting vouchers, bank instructions, or money movement.
+
+Implementation paths: frontend `src/app/(workspace)/workflow/page.tsx`, `src/lib/api/workflow-api.ts`, `src/lib/module-visibility.ts`, and `src/components/layout/sidebar.tsx`; backend `src/documents/workflows/`, `src/rahcom/rahcom.service.ts`, and `prisma/schema/workflow.prisma`. Database tables are created by migration `20261202120000_add_workflow_engine`.

@@ -65,7 +65,7 @@ export type RahcomInventoryRequest = {
   consumedItems: Array<{ name: string; quantity?: string }> | null; createdAt: string; updatedAt: string;
 };
 export type RahcomInvoiceList = { headers: string[]; rows: string[][]; updatedAt: string };
-export type RahcomInvoiceAttachmentCategory = 'INVOICE' | 'PAYMENT_RECEIPT' | 'START_PHOTO' | 'END_PHOTO';
+export type RahcomInvoiceAttachmentCategory = 'INVOICE' | 'PAYMENT_RECEIPT' | 'START_PHOTO' | 'END_PHOTO' | 'PROJECT_PHOTO' | 'OTHER' | 'UNRESOLVED';
 export type RahcomInvoiceAttachment = {
   id: string; invoiceNumber: string; category: RahcomInvoiceAttachmentCategory;
   originalName: string; mimeType: string; size: number; createdAt: string;

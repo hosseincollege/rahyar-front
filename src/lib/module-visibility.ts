@@ -8,15 +8,15 @@ export const HEADER_CONTROL_IDS: readonly HeaderControlId[] = ['missionTools', '
 export const OPTIONAL_MODULE_IDS = [] as const;
 
 let visibilityWriteQueue: Promise<void> = Promise.resolve();
+const visibilityLoadVersions = new Map<string, number>();
 
-export type NavigationModuleId = 'rahcom' | 'documents' | 'settings' | 'development';
-export const NAVIGATION_MODULE_IDS: readonly NavigationModuleId[] = ['rahcom', 'documents', 'settings', 'development'];
+export type NavigationModuleId = 'rahcom' | 'documents' | 'workflows' | 'settings' | 'development';
+export const NAVIGATION_MODULE_IDS: readonly NavigationModuleId[] = ['rahcom', 'documents', 'workflows', 'settings', 'development'];
 
 export type OptionalModuleId = (typeof OPTIONAL_MODULE_IDS)[number];
 
-function visibilityStorageKey(_isReducedEdition: boolean) {
-  const organizationId = getCurrentOrganizationId() || 'current';
-  return `${MODULE_VISIBILITY_KEY}-${organizationId}`;
+function visibilityStorageKey(_isReducedEdition: boolean, organizationId = getCurrentOrganizationId()) {
+  return `${MODULE_VISIBILITY_KEY}-${organizationId || 'current'}`;
 }
 export type ModuleVisibility = Partial<Record<OptionalModuleId, boolean>> & {
   navigationModules?: Partial<Record<NavigationModuleId, boolean>>;
@@ -67,28 +67,44 @@ export function readShellVisibility(isReducedEdition: boolean): ModuleVisibility
   } catch { return { ...modules, navigationModules: navigationModuleDefaults, headerControls: defaults, navigationItems: {} }; }
 }
 
-function saveVisibilityCache(values: ModuleVisibility, isReducedEdition: boolean) {
-  window.localStorage.setItem(visibilityStorageKey(isReducedEdition), JSON.stringify(values));
+function saveVisibilityCache(values: ModuleVisibility, isReducedEdition: boolean, organizationId: string | null) {
+  window.localStorage.setItem(visibilityStorageKey(isReducedEdition, organizationId), JSON.stringify(values));
   window.dispatchEvent(new Event('rahyar-module-visibility-change'));
 }
 
 export async function loadOrganizationModuleVisibility(isReducedEdition: boolean) {
   const organizationId = getCurrentOrganizationId();
   if (!organizationId) return;
+  const requestVersion = (visibilityLoadVersions.get(organizationId) ?? 0) + 1;
+  visibilityLoadVersions.set(organizationId, requestVersion);
   try {
+    // Do not let a read that began during a pending save cache older server state.
+    let observedWriteQueue: Promise<void>;
+    do {
+      observedWriteQueue = visibilityWriteQueue;
+      await observedWriteQueue.catch(() => undefined);
+    } while (observedWriteQueue !== visibilityWriteQueue);
+    if (getCurrentOrganizationId() !== organizationId || visibilityLoadVersions.get(organizationId) !== requestVersion) return;
     const result = await settingsApi.getOrganizationShellVisibility(organizationId);
-    saveVisibilityCache((result.shellVisibility ?? {}) as ModuleVisibility, isReducedEdition);
+    if (getCurrentOrganizationId() !== organizationId || visibilityLoadVersions.get(organizationId) !== requestVersion) return;
+    saveVisibilityCache((result.shellVisibility ?? {}) as ModuleVisibility, isReducedEdition, organizationId);
   } catch (error) {
     console.error('Could not load organization display settings:', error);
   }
 }
 
 export function saveModuleVisibility(values: ModuleVisibility, isReducedEdition: boolean) {
+  const organizationId = getCurrentOrganizationId();
+  if (organizationId) {
+    // Invalidate reads already in flight. Their response may contain the value
+    // from before this save and must not replace the newly saved menu state.
+    visibilityLoadVersions.set(organizationId, (visibilityLoadVersions.get(organizationId) ?? 0) + 1);
+  }
   visibilityWriteQueue = visibilityWriteQueue.catch(() => undefined).then(async () => {
-    const organizationId = getCurrentOrganizationId();
     if (!organizationId) throw new Error('Organization is not available.');
     await settingsApi.updateOrganizationShellVisibility(organizationId, values as Record<string, unknown>);
-    saveVisibilityCache(values, isReducedEdition);
+    if (getCurrentOrganizationId() !== organizationId) return;
+    saveVisibilityCache(values, isReducedEdition, organizationId);
   });
   return visibilityWriteQueue;
 }

@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { BriefcaseBusiness, Columns3 } from 'lucide-react';
+import { BriefcaseBusiness, TableProperties } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
 import { RahcomTableCount } from '@/components/rahcom/table';
 import { RahcomTable } from '@/components/rahcom/table';
+import { getRahcomMissionPopupFields, rahcomMissionPopupSourceHeaders, type RahcomMissionPopupField } from '@/components/rahcom/mission';
 import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
 import { uiMessage } from '@/lib/ui-messages';
 import { getAccessToken } from '@/lib/api-client';
 import { rahcomApi, type RahcomAccess, type RahcomMissionDefaults, type RahcomMissionList } from '@/lib/api/rahcom/rahcom-api';
+import { workflowApi, type MissionWorkflowStatus } from '@/lib/api/workflow-api';
 
 const provinceId = 'isfahan';
 const normalize = (value: string) => value.trim().normalize('NFKC')
@@ -19,6 +21,8 @@ const normalize = (value: string) => value.trim().normalize('NFKC')
 const cellText = (value: unknown) => value == null ? '' : String(value).trim();
 const jalaliMonthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 const missionPersonKey = (value: string) => normalize(value).replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و');
+const canonicalMissionPerson = (value: string) => missionPersonKey(value) === missionPersonKey('حسین مهرزادی منش') ? 'حسین مهزادی منش' : value.trim();
+const missionParticipantNames = (value: string) => value.split(/[،,؛;+\.\n]+/).map(canonicalMissionPerson).filter(Boolean);
 const missionPersonNames = (value: string) => value
   .split(/[،,؛;+\.\n]+/)
   .map((name) => name.trim().replace(/^(جناب|آقای|اقای)\s*/u, '').trim())
@@ -28,15 +32,15 @@ const missionPersonNames = (value: string) => value
       || key.includes(missionPersonKey('راننده بالابر'))
       || key.includes(missionPersonKey('همکار تهران')));
   });
-type MissionTableField = { key: string; label: string; candidates: string[]; fallback?: string; format?: 'time' | 'number' | 'radius' | 'transport' };
+type MissionTableField = { key: string; label: string; candidates: string[]; fallback?: string; format?: 'time' | 'number' | 'radius' | 'transport'; sourceIndexes?: number[] };
 const missionTableFields: MissionTableField[] = [
   { key: 'missionNumber', label: 'شماره', candidates: ['شماره مأموریت', 'شماره ماموریت', 'شماره درخواست مأموریت', 'شماره درخواست ماموریت', 'شناسه مأموریت', 'شناسه ماموریت', 'کد مأموریت', 'کد ماموریت', 'شماره'] },
-  { key: 'requestType', label: 'نوع درخواست مأموریت', candidates: ['نوع درخواست مأموریت', 'نوع درخواست ماموریت'], fallback: 'requestType' },
+  { key: 'requestType', label: 'نوع درخواست', candidates: ['نوع درخواست مأموریت', 'نوع درخواست ماموریت'], fallback: 'requestType' },
   { key: 'manager', label: 'مدیر', candidates: ['مدیر', 'مدیر استان'], fallback: 'provincialManager' },
-  { key: 'description', label: 'توضیحات', candidates: ['توضیحات'] },
-  { key: 'user', label: 'کاربر', candidates: ['کاربر', 'مامور'] },
+  { key: 'description', label: 'توضیحات', candidates: ['توضیحات تکمیلی کارشناس', 'شرح فعالیت', 'توضیحات'] },
+  { key: 'user', label: 'کاربر', candidates: ['همکار', 'نام همکار', 'کاربر', 'نام نفرات مراجعه کننده', 'مامور'] },
   { key: 'missionField', label: 'زمینه مأموریت', candidates: ['زمینه مأموریت', 'زمینه ماموریت'], fallback: 'missionField' },
-  { key: 'startDate', label: 'شروع مأموریت', candidates: ['شروع مأموریت', 'تاریخ شروع مأموریت', 'تاریخ رفت'] },
+  { key: 'startDate', label: 'شروع مأموریت', candidates: ['شروع مأموریت', 'تاریخ شروع مأموریت', 'تاریخ مأموریت', 'تاریخ ماموریت', 'تاریخ رفت', 'تاریخ'] },
   { key: 'startTime', label: 'ساعت شروع', candidates: ['ساعت شروع مأموریت', 'ساعت شروع', 'ساعت رفت'], format: 'time' },
   { key: 'endDate', label: 'پایان مأموریت', candidates: ['پایان مأموریت', 'تاریخ پایان مأموریت', 'تاریخ برگشت'] },
   { key: 'endTime', label: 'ساعت پایان', candidates: ['ساعت پایان مأموریت', 'ساعت پایان', 'ساعت برگشت'], format: 'time' },
@@ -58,10 +62,62 @@ const missionTableFields: MissionTableField[] = [
   { key: 'companions', label: 'کاربران (نفرات همراه)', candidates: ['کاربران', 'همراه', 'نفرات همراه', 'همراهان'] },
   { key: 'nodes', label: 'نودها', candidates: ['نودها', 'کد سامانه', 'نام سایت', 'سایت'] },
 ];
-const missionDetailColumnKeys = new Set(['requestType', 'manager', 'missionField', 'supervisor', 'operationsExpert', 'jobDescription', 'travelCost', 'perDiem', 'fourGTransfer', 'accommodationCost']);
+const missionPersonHeaderCandidates = new Set(missionTableFields
+  .filter(({ key }) => key === 'user' || key === 'companions')
+  .flatMap(({ candidates }) => candidates.map(normalize)));
+const missionDetailColumnKeys = new Set(['requestType', 'manager', 'missionField', 'startTime', 'endTime', 'originProvince', 'originCity', 'destinationProvince', 'supervisor', 'operationsExpert', 'jobDescription', 'travelCost', 'perDiem', 'fourGTransfer', 'accommodationCost', 'vehicle']);
 const normalizeDigits = (value: string) => value
   .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
   .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+const missionStatusHeader = 'وضعیت';
+const missionStatusLabel = (status: MissionWorkflowStatus) => {
+  const labels: Record<string, string> = {
+    owner_review: 'بررسی صاحب مأموریت', manager_approval: 'شماره‌گذاری و تأیید مدیر', accounting_transfer: 'ارجاع به حسابداری',
+    payment: 'ثبت پرداخت', completed: 'تکمیل‌شده', returned: 'بازگشت برای اصلاح', rejected: 'ردشده',
+  };
+  return labels[status.currentStep] ?? (status.status === 'IN_PROGRESS' ? 'در جریان' : status.status);
+};
+const missionPeopleKey = (primary: string, companions: string) => [...missionParticipantNames(primary), ...missionParticipantNames(companions)]
+  .map(missionPersonKey).sort().join(',');
+const missionStatusKey = (date: string, description: string, people: string) => `${normalizeDigits(date).replace(/[\\/.\\-]/g, '')}|${normalize(description)}|${people}`;
+function missionStatusSnapshot(list: RahcomMissionList, statuses: MissionWorkflowStatus[]) {
+  const headers = [...list.headers];
+  let statusIndex = headers.findIndex((header) => normalize(header) === normalize(missionStatusHeader));
+  if (statusIndex < 0) { statusIndex = headers.length; headers.push(missionStatusHeader); }
+  const preferredIndexes = (candidates: string[]) => headers.flatMap((header, index) =>
+    candidates.some((candidate) => normalize(header) === normalize(candidate)) ? [index] : []);
+  const dateIndexes = preferredIndexes(['شروع مأموریت', 'تاریخ شروع مأموریت', 'تاریخ مأموریت', 'تاریخ ماموریت', 'تاریخ رفت', 'تاریخ']);
+  const descriptionIndexes = preferredIndexes(['توضیحات تکمیلی کارشناس', 'شرح فعالیت', 'توضیحات']);
+  const userIndexes = preferredIndexes(['همکار', 'نام همکار', 'کاربر', 'نام نفرات مراجعه کننده', 'مامور']);
+  const companionIndexes = preferredIndexes(['کاربران', 'همراه', 'نفرات همراه', 'همراهان']);
+  const rowKey = (row: string[]) => {
+    const date = dateIndexes.map((index) => cellText(row[index])).find((value) => /\d{4}[/-]\d{1,2}[/-]\d{1,2}/.test(normalizeDigits(value))) ?? '';
+    const description = descriptionIndexes.map((index) => cellText(row[index])).find(Boolean) ?? '';
+    const user = userIndexes.map((index) => cellText(row[index])).find(Boolean) ?? '';
+    const companions = companionIndexes.map((index) => cellText(row[index])).find(Boolean) ?? '';
+    const people = missionPeopleKey(user, companions);
+    return date && description && people ? missionStatusKey(date, description, people) : '';
+  };
+  const rowCounts = new Map<string, number>();
+  list.rows.forEach((row) => { const key = rowKey(row); if (key) rowCounts.set(key, (rowCounts.get(key) ?? 0) + 1); });
+  const latestByKey = new Map<string, MissionWorkflowStatus>();
+  for (const status of statuses) {
+    const people = missionPeopleKey(status.ownerName, status.payload.companions ?? '');
+    const key = missionStatusKey(status.payload.startDate ?? '', status.payload.description ?? '', people);
+    if (status.payload.startDate && status.payload.description && people && !latestByKey.has(key)) latestByKey.set(key, status);
+  }
+  let changed = headers.length !== list.headers.length;
+  const rows = list.rows.map((source) => {
+    const row = [...source];
+    while (row.length < headers.length) row.push('');
+    const key = rowKey(row);
+    const latest = key && rowCounts.get(key) === 1 ? latestByKey.get(key) : undefined;
+    const value = latest ? missionStatusLabel(latest) : cellText(row[statusIndex]);
+    if (row[statusIndex] !== value) { row[statusIndex] = value; changed = true; }
+    return row;
+  });
+  return { headers, rows, changed };
+}
 const numericCell = (value: string) => {
   const match = normalizeDigits(value).replace(/[٬,\s]/g, '').match(/-?\d+(?:\.\d+)?/);
   return match ? Number(match[0]) : null;
@@ -142,8 +198,11 @@ export default function DocumentsMissionPage() {
   const { locale } = usePreferences();
   const { open: backupActionsOpen, toggle: toggleBackupActions } = useBackupActionsPreference();
   const uploadRef = useRef<HTMLInputElement>(null);
+  const refreshSequence = useRef(0);
   const [access, setAccess] = useState<RahcomAccess | null>(null);
+  const [selectedProvince, setSelectedProvince] = useState('');
   const [list, setList] = useState<RahcomMissionList | null>(null);
+  const [workflowStatuses, setWorkflowStatuses] = useState<MissionWorkflowStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [operationError, setOperationError] = useState('');
@@ -153,23 +212,46 @@ export default function DocumentsMissionPage() {
   const [missionMonth, setMissionMonth] = useState('');
   const [missionPerson, setMissionPerson] = useState('');
   const [wrap, setWrap] = useState(false);
-  const [hideMissionDetailColumns, setHideMissionDetailColumns] = useState(false);
+  const [hideMissionDetailColumns, setHideMissionDetailColumns] = useState(true);
   const [missionDefaults, setMissionDefaults] = useState<MissionDefaultValues>(initialMissionDefaults);
 
   const refresh = useCallback(async () => {
+    const sequence = ++refreshSequence.current;
     setLoading(true);
     setLoadError('');
     try {
       const currentAccess = await rahcomApi.access();
+      if (sequence !== refreshSequence.current) return;
       setAccess(currentAccess);
-      if ((currentAccess.selectedProvince ?? currentAccess.province) !== provinceId) {
+      const accessProvince = currentAccess.selectedProvince ?? currentAccess.province ?? '';
+      if (!selectedProvince) {
+        setSelectedProvince(accessProvince);
+        setList(null);
+        return;
+      }
+      if (accessProvince !== selectedProvince || selectedProvince !== provinceId) {
         setList(null);
         setLoadError(uiMessage(locale, 'rahcomProvinceSelectionRequired'));
         return;
       }
-      setList(await rahcomApi.missionList(provinceId));
+      const [missionList, statuses] = await Promise.all([rahcomApi.missionList(provinceId), workflowApi.missionStatuses(provinceId)]);
+      if (sequence !== refreshSequence.current) return;
+      setWorkflowStatuses(statuses);
+      if (missionList) {
+        const snapshot = missionStatusSnapshot(missionList, statuses);
+        if (snapshot.changed && currentAccess.canManageAssignments) {
+          const saved = await rahcomApi.replaceMissionList({ province: provinceId, fileName: missionList.fileName, sheetName: missionList.sheetName, headers: snapshot.headers, rows: snapshot.rows });
+          if (sequence !== refreshSequence.current) return;
+          setList({ ...missionList, headers: snapshot.headers, rows: snapshot.rows, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
+        } else {
+          setList({ ...missionList, headers: snapshot.headers, rows: snapshot.rows, rowCount: snapshot.rows.length });
+        }
+      } else {
+        setList(null);
+      }
       try {
         const savedDefaults = await rahcomApi.missionDefaults(provinceId);
+        if (sequence !== refreshSequence.current) return;
         if (savedDefaults) {
           setMissionDefaults(savedDefaults);
         } else {
@@ -179,22 +261,38 @@ export default function DocumentsMissionPage() {
         setMissionDefaults(initialMissionDefaults);
       }
     } catch {
-      setLoadError('بارگذاری گزارش‌های مأموریت ناموفق بود.');
+      if (sequence === refreshSequence.current) setLoadError('بارگذاری گزارش‌های مأموریت ناموفق بود.');
     } finally {
-      setLoading(false);
+      if (sequence === refreshSequence.current) setLoading(false);
     }
-  }, [locale]);
+  }, [locale, selectedProvince]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => { void refresh(); });
     return () => window.cancelAnimationFrame(frame);
   }, [refresh]);
 
+  useEffect(() => {
+    const onProvinceChange = (event: Event) => {
+      const province = (event as CustomEvent<{ province?: string }>).detail?.province;
+      if (!province) return;
+      refreshSequence.current += 1;
+      setSelectedProvince(province);
+      setList(null);
+      setLoading(province === provinceId);
+      setLoadError(province === provinceId ? '' : uiMessage(locale, 'rahcomProvinceSelectionRequired'));
+      if (province === provinceId) void refresh();
+    };
+    window.addEventListener('rahyar:province-change', onProvinceChange);
+    return () => window.removeEventListener('rahyar:province-change', onProvinceChange);
+  }, [locale, refresh]);
+
   const dateColumnIndexes = useMemo(() => (list?.headers ?? []).flatMap((header, index) =>
     normalize(header).includes(normalize('تاریخ')) ? [index] : []), [list]);
   const personColumnIndexes = useMemo(() => (list?.headers ?? []).flatMap((header, index) => {
     const normalized = normalize(header);
-    const isMissionPerson = normalized === normalize('مامور') || normalized === normalize('همراه');
+    const isMissionPerson = missionPersonHeaderCandidates.has(normalized)
+      || [...missionPersonHeaderCandidates].some((candidate) => candidate.length >= 6 && normalized.includes(candidate));
     return isMissionPerson ? [index] : [];
   }), [list]);
   const dateParts = (row: string[]) => {
@@ -230,23 +328,51 @@ export default function DocumentsMissionPage() {
   }, [list, query, missionYear, missionMonth, missionPerson, dateColumnIndexes, personColumnIndexes]);
   const missionColumns = useMemo(() => {
     const sourceHeaders = (list?.headers ?? []).map(normalize);
+    const exactSourceIndexes = new Set(missionTableFields.flatMap((field) => {
+      const candidates = field.candidates.map(normalize);
+      return sourceHeaders.flatMap((header, index) => candidates.includes(header) ? [index] : []);
+    }));
     const usedIndexes = new Set<number>();
     return missionTableFields.map((field) => {
       const candidates = field.candidates.map(normalize);
-      const exact = sourceHeaders.findIndex((header, index) => !usedIndexes.has(index) && candidates.includes(header));
-      const partial = exact >= 0 ? -1 : candidates.flatMap((candidate) => candidate.length < 5 ? [] : [sourceHeaders.findIndex((header, index) => !usedIndexes.has(index) && header.includes(candidate))]).find((index) => index >= 0) ?? -1;
-      const sourceIndex = exact >= 0 ? exact : partial >= 0 ? partial : undefined;
-      if (sourceIndex !== undefined) usedIndexes.add(sourceIndex);
-      return { ...field, sourceIndex };
+      // A workbook can contain multiple report layouts side by side. Map every
+      // matching column, in candidate priority order, so each row can use the
+      // populated field from its own layout (for example, شرح فعالیت vs توضیحات).
+      const sourceIndexes = candidates.flatMap((candidate) => sourceHeaders.flatMap((header, index) => {
+        const exact = candidate === header;
+        const partial = candidate.length >= 6 && header.includes(candidate)
+          && !exactSourceIndexes.has(index) && !usedIndexes.has(index);
+        if (partial) usedIndexes.add(index);
+        return exact || partial ? [index] : [];
+      }));
+      return { ...field, sourceIndex: sourceIndexes[0], sourceIndexes };
     });
   }, [list]);
   const visibleMissionColumns = hideMissionDetailColumns
     ? missionColumns.filter(({ key }) => !missionDetailColumnKeys.has(key))
     : missionColumns;
   const missionFieldValue = (row: string[], column: (typeof missionColumns)[number]) => {
-    const sourceValue = column.sourceIndex === undefined ? '' : cellText(row[column.sourceIndex]);
+    let sourceValue = (column.sourceIndexes ?? (column.sourceIndex === undefined ? [] : [column.sourceIndex]))
+      .map((index) => cellText(row[index]))
+      .find(Boolean) ?? '';
+    if (!sourceValue && column.key === 'user') {
+      const userHeaders = new Set(['همکار', 'نام همکار', 'کاربر', 'نام نفرات مراجعه کننده', 'مامور'].map(normalize));
+      sourceValue = (list?.headers ?? []).flatMap((header, index) => userHeaders.has(normalize(header)) ? [cellText(row[index])] : []).find(Boolean) ?? '';
+    }
+    if (!sourceValue && column.key === 'startDate') {
+      const headers = list?.headers ?? [];
+      const preferred = ['شروع مأموریت', 'تاریخ شروع مأموریت', 'تاریخ مأموریت', 'تاریخ ماموریت', 'تاریخ رفت', 'تاریخ'].map(normalize);
+      const indexes = headers.flatMap((header, index) => {
+        const normalized = normalize(header);
+        return normalized.includes(normalize('تاریخ')) && !normalized.includes(normalize('پایان')) && !normalized.includes(normalize('برگشت'))
+          ? [{ index, rank: preferred.indexOf(normalized) < 0 ? preferred.length : preferred.indexOf(normalized) }]
+          : [];
+      }).sort((a, b) => a.rank - b.rank);
+      sourceValue = indexes.map(({ index }) => cellText(row[index])).find((value) => /\d{4}[/-]\d{1,2}[/-]\d{1,2}/.test(value)) ?? '';
+    }
     if (sourceValue) {
       if (column.key === 'user' && missionPersonKey(sourceValue) === missionPersonKey('چنگانی')) return 'علی چنگانی';
+      if (column.key === 'user' || column.key === 'companions') return missionParticipantNames(sourceValue).join('، ');
       if (column.format === 'time') return timeWithMeridiem(sourceValue);
       if (column.key === 'startDate' || column.key === 'endDate') return jalaliDate(sourceValue);
       if (column.format === 'number') {
@@ -271,16 +397,52 @@ export default function DocumentsMissionPage() {
     return column.fallback ?? '';
   };
 
+  const saveMissionRow = async (row: string[], fields: RahcomMissionPopupField[]) => {
+    if (!list || selectedProvince !== provinceId || !canManage) throw new Error('ویرایش مأموریت در دسترس نیست.');
+    const rowIndex = list.rows.indexOf(row);
+    if (rowIndex < 0) throw new Error('رکورد مأموریت پیدا نشد؛ فهرست را دوباره بارگذاری کنید.');
+    setOperationError('');
+    setBusy(true);
+    try {
+      const headers = [...list.headers];
+      const rows = list.rows.map((sourceRow) => [...sourceRow]);
+      const targetRow = rows[rowIndex];
+      for (const field of fields) {
+        const column = missionColumns.find((candidate) => candidate.key === field.key);
+        const candidateIndexes = column?.sourceIndexes ?? (column?.sourceIndex === undefined ? [] : [column.sourceIndex]);
+        let targetIndex = candidateIndexes.find((index) => cellText(row[index]));
+        if (targetIndex === undefined) targetIndex = candidateIndexes[0];
+        if (targetIndex === undefined) {
+          const header = rahcomMissionPopupSourceHeaders[field.key];
+          targetIndex = headers.findIndex((value) => normalize(value) === normalize(header));
+          if (targetIndex < 0) {
+            targetIndex = headers.length;
+            headers.push(header);
+            for (const sourceRow of rows) sourceRow.push('');
+          }
+        }
+        const value = field.key === 'startDate' ? normalizeDigits(field.value).trim() : field.value;
+        targetRow[targetIndex] = value;
+      }
+      const snapshot = missionStatusSnapshot({ ...list, headers, rows }, workflowStatuses);
+      const saved = await rahcomApi.replaceMissionList({ province: provinceId, fileName: list.fileName, sheetName: list.sheetName, headers: snapshot.headers, rows: snapshot.rows });
+      setList({ ...list, headers: snapshot.headers, rows: snapshot.rows, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const uploadWorkbook = async (file?: File) => {
-    if (!file) return;
+    if (!file || selectedProvince !== provinceId) return;
     setOperationError('');
     setBusy(true);
     try {
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const parsed = parseMissionWorkbook(file.name, workbook);
       if (missionListRowCount(list) && !window.confirm(`فهرست فعلی ${missionListRowCount(list)} ردیف دارد. با واردکردن این فایل، فهرست استان اصفهان با ${parsed.rows.length} ردیف جایگزین شود؟`)) return;
-      const saved = await rahcomApi.replaceMissionList({ province: provinceId, ...parsed });
-      setList({ province: provinceId, ...parsed, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
+      const snapshot = missionStatusSnapshot({ province: provinceId, ...parsed, rowCount: parsed.rows.length, updatedAt: new Date().toISOString() }, workflowStatuses);
+      const saved = await rahcomApi.replaceMissionList({ province: provinceId, ...parsed, headers: snapshot.headers, rows: snapshot.rows });
+      setList({ province: provinceId, ...parsed, headers: snapshot.headers, rows: snapshot.rows, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
     } catch (error) {
       setOperationError(error instanceof Error ? error.message : 'واردکردن فایل انجام نشد.');
     } finally {
@@ -289,7 +451,7 @@ export default function DocumentsMissionPage() {
   };
 
   const restoreMissionBackup = async () => {
-    if (busy || loading || !canManage) return;
+    if (busy || loading || !canManage || selectedProvince !== provinceId) return;
     const token = getAccessToken();
     if (!token) { setOperationError(uiMessage(locale, 'rahcomSystemsLoadError')); return; }
     setOperationError('');
@@ -303,8 +465,9 @@ export default function DocumentsMissionPage() {
       const workbook = XLSX.read(new Uint8Array(await response.arrayBuffer()), { type: 'array' });
       const parsed = parseMissionWorkbook('ESF-missions.xlsx', workbook);
       if (missionListRowCount(list) && !window.confirm(`ÙÙ‡Ø±Ø³Øª ÙØ¹Ù„ÛŒ ${missionListRowCount(list)} Ø±Ø¯ÛŒÙ Ø¯Ø§Ø±Ø¯. Ø¨Ø§ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ø§ØµÙÙ‡Ø§Ù†ØŒ ÙÙ‡Ø±Ø³Øª Ø¬Ø§ÛŒÚ¯Ø²ÛŒÙ† Ø´ÙˆØ¯ØŸ`)) return;
-      const saved = await rahcomApi.replaceMissionList({ province: provinceId, ...parsed });
-      setList({ province: provinceId, ...parsed, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
+      const snapshot = missionStatusSnapshot({ province: provinceId, ...parsed, rowCount: parsed.rows.length, updatedAt: new Date().toISOString() }, workflowStatuses);
+      const saved = await rahcomApi.replaceMissionList({ province: provinceId, ...parsed, headers: snapshot.headers, rows: snapshot.rows });
+      setList({ province: provinceId, ...parsed, headers: snapshot.headers, rows: snapshot.rows, rowCount: saved.rowCount, updatedAt: saved.updatedAt });
     } catch (error) {
       setOperationError(error instanceof Error ? error.message : uiMessage(locale, 'rahcomSystemsLoadError'));
     } finally {
@@ -321,6 +484,7 @@ export default function DocumentsMissionPage() {
   };
 
   const canManage = Boolean(access?.canManageAssignments);
+  const missionStatusIndex = list?.headers.findIndex((header) => normalize(header) === normalize(missionStatusHeader)) ?? -1;
   const toolbar = <RahcomDataListToolbar
     compactOnNarrow
     count={<>
@@ -328,12 +492,13 @@ export default function DocumentsMissionPage() {
       <select aria-label="انتخاب سال" value={missionYear} onChange={(event) => setMissionYear(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب سال</option>{missionYears.map((year) => <option key={year} value={year}>{year}</option>)}</select>
       <select aria-label="انتخاب ماه" value={missionMonth} onChange={(event) => setMissionMonth(event.target.value)} className="h-9 max-w-36 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">انتخاب ماه</option>{missionMonths.map((month) => <option key={month} value={month}>{jalaliMonthNames[Number(month) - 1] ?? month}</option>)}</select>
       <select aria-label="انتخاب نفر" value={missionPerson} onChange={(event) => setMissionPerson(event.target.value)} className="h-9 max-w-44 rounded-full border border-border bg-background px-3 text-sm text-foreground"><option value="">همه نفرات</option>{missionPeople.map((person) => <option key={person} value={person}>{person}</option>)}</select>
-      <button type="button" aria-pressed={hideMissionDetailColumns} aria-label={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} title={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} onClick={() => setHideMissionDetailColumns((hidden) => !hidden)} className={hideMissionDetailColumns ? 'grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : 'grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:bg-background hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}><Columns3 size={17} aria-hidden="true" /></button>
+      <button type="button" aria-pressed={hideMissionDetailColumns} aria-label={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} title={uiMessage(locale, hideMissionDetailColumns ? 'missionShowDetailColumns' : 'missionHideDetailColumns')} onClick={() => setHideMissionDetailColumns((hidden) => !hidden)} className={hideMissionDetailColumns ? 'grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : 'grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:bg-background hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}><TableProperties size={17} aria-hidden="true" /></button>
     </>}
     wrap={{ label: 'نمایش متن کامل', singleLineLabel: 'نمایش تک‌خطی', pressed: wrap, onToggle: () => setWrap((value) => !value), disabled: !list }}
+    upload={{ label: uiMessage(locale, 'rahcomUploadExcel'), onClick: () => uploadRef.current?.click(), disabled: loading || busy || selectedProvince !== provinceId }}
     download={{ label: uiMessage(locale, 'solarDownloadExcel'), onClick: () => downloadWorkbook(filteredRows), disabled: !list || loading }}
     search={{ value: query, onChange: setQuery, placeholder: uiMessage(locale, 'searchDescription'), label: uiMessage(locale, 'searchDescription'), clearLabel: uiMessage(locale, 'searchClear') }}
-    backup={canManage ? {
+    backup={canManage && selectedProvince === provinceId ? {
       open: backupActionsOpen,
       onToggle: toggleBackupActions,
       label: uiMessage(locale, 'rahcomSaveSystemsBackup'),
@@ -355,11 +520,13 @@ export default function DocumentsMissionPage() {
         <thead className="bg-muted/50"><tr>
           <th className="whitespace-nowrap p-3 text-center align-middle">{uiMessage(locale, 'rahcomRowNumber')}</th>
           <th className="w-9 whitespace-nowrap px-1 py-3 text-center"><RahcomInfoHeader icon="mission" /></th>
+          <th className="whitespace-nowrap p-3 text-start">وضعیت</th>
           {visibleMissionColumns.map(({ key, label }) => <th key={key} className="whitespace-nowrap p-3 text-start">{label}</th>)}
         </tr></thead>
         <tbody>{filteredRows.map((row, rowIndex) => <tr key={`${row[0] ?? 'mission'}-${rowIndex}`} className="border-t border-border text-foreground hover:bg-muted/40">
           <td className="p-2 text-center tabular-nums">{(rowIndex + 1).toLocaleString(locale)}</td>
-          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo icon="mission" title={`${uiMessage(locale, 'hrRequestsMission')} ${missionFieldValue(row, missionColumns[0]) || ''}`.trim()} fields={missionColumns.map((column) => ({ label: column.label, value: missionFieldValue(row, column) || '—' }))} /></td>
+          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo icon="mission" kind="mission" title={uiMessage(locale, 'hrRequestsMission')} onSaveMission={canManage ? (fields) => saveMissionRow(row, fields) : undefined} fields={getRahcomMissionPopupFields(missionColumns.map((column) => ({ key: column.key as RahcomMissionPopupField['key'], label: column.label, value: missionFieldValue(row, column) || '—' })))} /></td>
+          <td className="whitespace-nowrap p-2" title={cellText(row[missionStatusIndex])}>{cellText(row[missionStatusIndex]) || '—'}</td>
           {visibleMissionColumns.map((column) => { const value = missionFieldValue(row, column); return <td key={column.key} className={`max-w-72 p-2 ${wrap ? 'whitespace-normal' : 'truncate whitespace-nowrap'}`} title={value}>{value || '—'}</td>; })}
         </tr>)}</tbody>
       </RahcomTable>

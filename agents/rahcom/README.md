@@ -8,3 +8,6 @@
 - [Solar daily](solar-daily.md)
 - [Aggregate](aggregate.md)
 - [Actions](actions.md)
+
+- [Inventory](inventory.md)
+- [Invoices](invoices.md)

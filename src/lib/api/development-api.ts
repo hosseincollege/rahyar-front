@@ -25,6 +25,18 @@ export type TestDataModuleStatus = {
   totalRecords: number;
 };
 
+export type BackupMode = 'automatic' | 'manual';
+export type BackupModuleKey = 'electricity' | 'inventory' | 'invoices';
+export type BackupModuleStatus = {
+  moduleKey: BackupModuleKey;
+  title: string;
+  savedAt: string | null;
+  sizeBytes: number | null;
+  recordCounts: Record<string, number> | null;
+  lastError: string | null;
+};
+export type BackupOverview = { mode: BackupMode; modules: BackupModuleStatus[] };
+
 export type SiteVisitsRange = '7d' | '30d' | '90d' | 'all';
 export type SiteVisitSummary = { onlineVisitors: number; uniqueIps: number; devices: number; sessions: number; pageViews: number };
 export type SiteVisitor = { id: string; visitorId: string | null; label: string | null; userAgent: string | null; ipAddress: string; ipAddresses: string[]; visits: number; pageViews: number; durationSeconds: number; modules: string[]; lastSeenAt: string | null; online: boolean };
@@ -59,6 +71,15 @@ export function getHeaderAccountSwitcherPreferenceKey(userId: string) {
 }
 
 export const developmentApi = {
+  getBackups() {
+    return apiClient.get<BackupOverview>('/development/backups');
+  },
+  setBackupMode(mode: BackupMode) {
+    return apiClient.put<BackupOverview>('/development/backups/mode', { mode });
+  },
+  createBackup() {
+    return apiClient.post<BackupOverview>('/development/backups/create');
+  },
   getAccounts() {
     return apiClient.get<{ accounts: DevelopmentAccount[] }>('/development/accounts');
   },

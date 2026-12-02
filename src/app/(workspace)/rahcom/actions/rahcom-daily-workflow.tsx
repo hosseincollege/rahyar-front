@@ -301,7 +301,7 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
       </div>}
     </div>
 
-    <div className="grid gap-3 xl:grid-cols-4">
+    <div className="grid gap-3 lg:grid-cols-4">
       {([{ key: 'plan', label: 'برنامه مراجعه', value: plan, set: setPlan }, { key: 'report', label: 'گزارش تکمیلی', value: report, set: setReport }] as const).map((box) => <div key={box.key} className={`${card} grid content-start gap-2`}>
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
           <label htmlFor={`actions-${box.key}`} className="text-sm font-semibold text-foreground">{box.label}</label>

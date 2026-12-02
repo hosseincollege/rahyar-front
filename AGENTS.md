@@ -4,13 +4,13 @@ This is the single project-wide agent guide for Rahyar. It lives in the frontend
 
 ## Product objective
 
-Help authorized users across provinces find their assigned systems, understand outages and incidents, record repair work, and coordinate system maintenance. Keep the product complete across Rahcom, Settings, and Development while preserving strict organization and province boundaries.
+Help authorized users across provinces find their assigned systems, understand outages and incidents, record repair work, and coordinate system maintenance. Keep the product complete across Rahcom, Documents, Settings, and Development while preserving strict organization and province boundaries.
 
 ## Product independence
 
 - Treat Rahyar and ERP as independent products with separate roadmaps, source, deployments, API destinations, identity, integrations, databases, and migrations.
 - Do not copy, synchronize, port, or implement changes in ERP as part of Rahyar work unless the user explicitly requests cross-product work.
-- Keep the Rahyar edition limited to Rahcom, Settings, and Development. ERP-only business modules, Dashboard routes, and ERP services are not Rahyar product features.
+- Keep the Rahyar edition limited to Rahcom, Documents, Workflow, Settings, and Development. Workflow is a Rahyar-specific module for processes such as mission approval. ERP-only business modules, Dashboard routes, and ERP services are not Rahyar product features.
 - Preserve Rahyar-specific product-edition and API-environment configuration; never point Rahyar at ERP services or data.
 
 ## User preference memory — keep it current
@@ -105,6 +105,7 @@ Whenever assigned a task:
 - Track remaining audit work and validation evidence in `../AUDIT.md`. Do not restore ERP business modules as roadmap items.
 ## Default Environment: Windows Server
 
+- Before editing or reporting a Rahyar change, distinguish local development (`3015`/`3016`), Vercel, and the Windows server (`3115`/`3116`). Read [`ENVIRONMENTS.md`](ENVIRONMENTS.md) when the user asks where a change will appear or how to run/deploy it. The `3115`/`3116` ports are required behind Caddy; do not remove them. Local edits and Git pushes do not, by themselves, update the Windows server.
 - Unless the user names another target, Rahyar work is intended for the Windows server site they use, `https://rahyar-erp.ir`. Local development and Vercel are separate targets; use them only when the user explicitly asks for local or Vercel work.
 - The live site is served by Caddy to the frontend process on `127.0.0.1:3115`; the Rahyar API is a separate process on `127.0.0.1:3116`. Frontend server builds use `.next-server`. The source checkout is under `C:\projects\rahyar\rahyar-front`; the backend checkout is under `C:\projects\rahyar\rahyar-back`.
 - The running Windows server does not read the current GitHub branch on each request. A Git commit or push alone does not update it. Build the relevant server artifact from the intended source changes, restart only the corresponding Rahyar process, then verify the public Rahyar domain or API before reporting completion.
@@ -116,7 +117,7 @@ Whenever assigned a task:
 ## Independent Rahyar product scope
 
 - This repository is the Rahyar frontend only. Rahyar and ERP are independent products; do not treat ERP as canonical, synchronize changes, or port ERP code unless cross-product work is explicitly requested.
-- Rahyar includes only Rahcom, Settings, and Development as product modules. Do not expose or retain Dashboard or other business modules in navigation, routes, or product setup. Keep shared shell features only where these modules need them.
+- Rahyar includes Rahcom, Documents, Settings, and Development as product modules. Do not expose or retain Dashboard or other business modules in navigation, routes, or product setup. Keep shared shell features only where these modules need them.
 - Keep Rahyar API host/port, Vercel settings, environment files, secrets, and integrations specific to Rahyar. Never point them at ERP resources. Preserve src/lib/product-edition.ts and src/lib/api-environment.ts.
 - Rahyar owns its database and migration history. Never reuse ERP database connections or run migrations unless explicitly requested.
 - Inspect this repository Git status and diffs before editing; preserve unrelated work. Do not edit ERP unless cross-product work is explicitly requested.
@@ -131,6 +132,13 @@ Whenever assigned a task:
 - For shared administration experiences, especially Settings, module display management, TopHeader, and shell controls, inspect both Rahyar and ERP when changing either one and implement the compatible improvement in both products.
 - Adapt each implementation to that product's modules, permissions, translations, and architecture. Do not blindly copy product-specific pages or code.
 - Keep business features, APIs, data, identity, integrations, environments, and deployments product-specific. This shared-UI rule is an explicit exception to the default product separation above.
+
+## Product presentations and negotiation pitches
+
+- Frame a product presentation around the audience's operational problem and desired outcome. Open with a relevant question, learn the audience's priorities, connect product capabilities to concrete user benefits, demonstrate one short real workflow, state limits honestly, and close with a specific low-friction next step.
+- Keep slide text concise and audience-facing; put the complete natural spoken script in each slide's PowerPoint speaker notes and duplicate it in one adjacent UTF-8 text file labeled by slide number. Keep the two versions aligned.
+- Do not invent customer outcomes, performance figures, or completed capabilities. Demonstrate only workflows visible in the version being presented; use authorized, non-sensitive sample data.
+- When editing an existing deck, preserve its approved visual theme and readable layout. Remove an obsolete Word script only when the user explicitly asks.
 
 ## Project documentation
 - Keep `docs/as-built/` current as features, modules, APIs, data models, and workflows change. Record implemented behavior and relevant source paths; distinguish proposed work from implemented behavior.
@@ -182,3 +190,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Preserve server-only build output in `.next-server`; do not reuse Vercel or local-development build output for the Windows server.
 - Rahyar has no demo login or demo account. Do not restore demo credentials, demo account provisioning, or demo users in account import samples.
 - Apply database changes to the existing Windows server database with `npm exec -- prisma migrate deploy --schema=prisma/schema`; preserve the database and migration history.
+
+## Git hygiene and preparing changes
+
+- Rahyar frontend and backend are separate Git repositories. Check `git status --short` and inspect the relevant diffs in the repository being changed before editing, staging, or publishing. Preserve unrelated and pre-existing workspace changes.
+- Keep installed dependencies and generated output out of Git: every `node_modules/`, frontend `.next/`, `.next-server/`, staging and backup builds, backend `dist/` and staging output, temporary worktrees, scratch folders, logs, and generated compiler files are ignored by the corresponding repository `.gitignore`.
+- Keep each repository's package manifest and lockfile (`package.json` and `package-lock.json`) tracked together. They describe dependency versions; `node_modules/` is installed locally and must not be committed.
+- Never commit secrets or local environment files. Track only the safe `.env.example`; keep `.env*`, credentials, keys, and local database dumps ignored.
+- Do not blanket-ignore spreadsheets or user data: some province workbooks under `src/province-backup/` are intentional tracked project assets. Keep temporary imports, exports, and database backups in the ignored scratch/backup directories instead.
+- Before staging, review ignored and untracked files with `git status --short --untracked-files=all` and `git check-ignore -v <path>` as needed. Stage only the reviewed paths for the requested change; do not use `git add .`, `git add -A`, force-add ignored output, or include unrelated dirty files by default.
+- Before a commit, inspect `git diff --cached` and confirm no dependency folders, build output, secrets, local data, or unrelated changes are staged. Do not commit, push, or publish to GitHub unless the user explicitly asks for that Git operation. A Windows server deployment is separate from a Git commit or push.

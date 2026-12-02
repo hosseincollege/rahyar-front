@@ -120,7 +120,7 @@ export function HeaderAccountSwitcher({ userId, embedded = false }: { userId?: s
         const nextOpen = !open;
         setOpen(nextOpen);
         if (nextOpen && loadedUserId !== userId && !loading) void loadSwitcherData();
-      }} aria-label={t('developmentAccountSwitching')} aria-haspopup={embedded ? undefined : 'menu'} aria-expanded={open} aria-controls="header-account-switcher-menu" title={t('developmentAccountSwitching')} className={embedded ? 'flex min-h-9 w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--primary-soft)]' : `flex size-9 items-center justify-center rounded-xl border text-[var(--foreground)] transition-colors ${open ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--primary-soft)]'}`}>
+      }} aria-label={t('developmentAccountSwitching')} aria-haspopup={embedded ? undefined : 'menu'} aria-expanded={open} aria-controls="header-account-switcher-menu" title={t('developmentAccountSwitching')} style={!embedded && open ? { backgroundColor: 'var(--primary)', borderColor: 'var(--primary)', color: '#000' } : undefined} className={embedded ? 'flex min-h-9 w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-start text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--primary-soft)]' : `flex size-9 items-center justify-center rounded-xl border text-[var(--foreground)] transition-colors ${open ? 'border-[var(--primary)] text-black' : 'border-[var(--border)] hover:bg-[var(--primary-soft)]'}`}>
         {embedded ? t('developmentAccountSwitching') : <UsersRound size={17} aria-hidden="true" />}
       </button>
       {open && (

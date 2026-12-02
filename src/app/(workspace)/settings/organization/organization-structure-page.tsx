@@ -756,15 +756,8 @@ export function OrganizationStructurePage() {
           {isEditing ? 'حالت ویرایش' : 'فقط خواندنی'}
         </span>
       </SettingsPageToolbar>
-      <div>
-        <h2 className="text-base font-bold text-foreground">ساختار سازمانی</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {uiMessage(locale, 'organizationStructureManagementDescription')}
-        </p>
-      </div>
-
       {/* Branches Section */}
-      <div className="space-y-3">
+      <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Building size={18} className="text-blue-600" />

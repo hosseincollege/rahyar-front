@@ -16,6 +16,7 @@ import { loadOrganizationModuleVisibility } from '@/lib/module-visibility';
 import { isReducedEdition } from '@/lib/product-edition';
 import { uiMessage } from '@/lib/ui-messages';
 import { getCharcoalShellStyle } from '@/components/rahcom/charcoal-shell';
+import { ACCESS_TOKEN_KEY, AUTH_USER_STORAGE_KEY } from '@/lib/api-client';
 
 const SIDEBAR_COLLAPSED_KEY = 'rahyar-sidebar-collapsed';
 const SIDEBAR_LOCKED_KEY = 'rahyar-sidebar-locked';
@@ -62,7 +63,8 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const isRahcomMap = pathname === '/rahcom/map';
   const isRahcomPage = pathname.startsWith('/rahcom/');
-  const isRahcomMobileOverflowPage = pathname === '/rahcom/daily-traffic' || pathname === '/rahcom/road-list' || pathname === '/rahcom/systems' || pathname === '/rahcom/sites';
+  const isRahcomMobileOverflowPage = pathname === '/rahcom/daily-traffic' || pathname === '/rahcom/road-list' || pathname === '/rahcom/sites' || pathname === '/rahcom/systems';
+  const enableMobileHeaderElasticDrag = pathname === '/rahcom/daily-traffic' || pathname === '/rahcom/road-list' || pathname === '/rahcom/systems';
   const isRahcomSystems = pathname === '/rahcom/systems';
   const isRahcomTickets = pathname === '/rahcom/tickets';
   const isRahcomAggregate = pathname === '/rahcom/aggregate';
@@ -102,12 +104,17 @@ export function AppShell({ children }: AppShellProps) {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   useEffect(() => {
     const refreshOrganizationVisibility = () => { void loadOrganizationModuleVisibility(isReducedEdition); };
+    const handleAuthStorageChange = (event: StorageEvent) => {
+      if (event.key === ACCESS_TOKEN_KEY || event.key === AUTH_USER_STORAGE_KEY || event.key === null) refreshOrganizationVisibility();
+    };
     refreshOrganizationVisibility();
     window.addEventListener('auth:login', refreshOrganizationVisibility);
     window.addEventListener('auth:user-updated', refreshOrganizationVisibility);
+    window.addEventListener('storage', handleAuthStorageChange);
     return () => {
       window.removeEventListener('auth:login', refreshOrganizationVisibility);
       window.removeEventListener('auth:user-updated', refreshOrganizationVisibility);
+      window.removeEventListener('storage', handleAuthStorageChange);
     };
   }, []);
 
@@ -185,10 +192,10 @@ export function AppShell({ children }: AppShellProps) {
       data-light-brightness={activeBrightness.light}
       data-dark-brightness={activeBrightness.dark}
       style={{ ...getOrganizationAccentStyle(activeAppearance), ...getCharcoalShellStyle() }}
-      className="erp-app-shell flex h-screen min-h-0 flex-col overflow-hidden bg-[color:var(--background)] text-[color:var(--foreground)] transition-colors duration-200"
+      className="erp-app-shell relative flex h-screen min-h-0 flex-col overflow-hidden bg-[color:var(--background)] text-[color:var(--foreground)] transition-colors duration-200"
     >
       <TopHeader
-        enableMobileHorizontalElasticDrag={isRahcomMobileOverflowPage}
+        enableMobileHorizontalElasticDrag={enableMobileHeaderElasticDrag}
         onSelectWorkspaceMode={(mode) => { void saveWorkspaceMode(mode).catch((error) => console.error('Could not save workspace mode:', error)); }}
         activeWorkspaceMode={workspaceMode}
         isCollapsed={isCollapsed}

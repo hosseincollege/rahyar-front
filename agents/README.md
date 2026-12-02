@@ -10,6 +10,8 @@ The default target for requested Rahyar code changes is the Windows server site.
 - [Documents](documents/README.md)
 - [Settings](settings/README.md)
 - [Development](development/README.md)
+- [Workflow engine](workflows/README.md)
 - [Shared UI](shared/README.md): theme, shell, top header, and behavior used across modules.
 
 Each navigation option has its own same-named Markdown file in its module folder. Keep the index in sync when navigation options change. If a newer explicit preference replaces an older one, update the existing note so there is one current rule. These notes record user intent; they do not authorize unrelated changes.
+- [Module source layout](shared/module-structure.md): frontend route groups and backend module roots.

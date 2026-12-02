@@ -40,6 +40,14 @@
   ],
   "exclude": [
     "node_modules",
-    ".retired"
+    ".retired",
+    ".next-server",
+    ".next-server-staging*",
+    ".next-server-backup*",
+    ".next-server-rollback*",
+    ".next-server-previous*",
+    ".next-server-backups",
+    ".worktrees",
+    "نسخه-*/**"
   ]
 }

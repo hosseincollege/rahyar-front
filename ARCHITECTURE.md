@@ -3,7 +3,7 @@
 ## Routes and modules
 
 - `src/app/` contains Next.js routes and the application shell.
-- `src/app/(workspace)/rahcom/`, `settings/`, and `development/` group pages by product module. Keep Next.js route files such as `page.tsx` in their route folders.
+- `src/app/(workspace)/` contains the module folders `rahcom/`, `documents/`, `workflow/`, `settings/`, and `development/` directly. Keep `(workspace)` as the shared authenticated shell boundary; do not add parenthesized module folders or duplicate module-name nesting. Documents pages whose public paths remain under `/rahcom/` live under `documents/rahcom/`; `next.config.ts` rewrites those public paths internally and the nested layout retains the province gate.
 - `src/app/api/` contains Next.js Route Handlers. These are HTTP endpoints and server-side glue, so their folder paths define their URLs.
 - `src/app/login/` and `src/app/register/` are route segments required for the `/login` and `/register` URLs.
 

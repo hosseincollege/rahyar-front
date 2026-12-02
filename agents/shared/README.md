@@ -9,3 +9,4 @@
 - [Windows server workflow](server-workflow.md)
 
 Use this folder for behavior or appearance shared by multiple modules. Keep page-specific preferences in the matching module folder.
+- [Module source layout](module-structure.md)

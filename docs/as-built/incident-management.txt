@@ -8,11 +8,11 @@
 آیکون مشترک «سرقت و تخریب» در نقشه، تردد روزانه و لیست سولار از وضعیت مشترک مرورگر استفاده می‌کند و به‌طور پیش‌فرض روشن است. در حالت روشن، رخدادهای ثبت‌شده در ستون‌های سرقت، تخریب، تعریض و جابه‌جایی فهرست تردد همراه با رکوردهای عادی دیده می‌شوند؛ در حالت خاموش، سامانه‌های دارای این رخدادها از نمایش کنار می‌روند و سایر رکوردها باقی می‌مانند. تشخیص این آیکون فقط از فهرست تردد است و از RahcomSystem.incidentType یا RahcomSystem.incidentDetails استفاده نمی‌کند. سوییچ دوگانه انتخاب منبع وجود ندارد.
 
 فایل‌های مرتبط:
-- رابط ویرایش و فهرست سامانه: src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx
-- فیلتر مشترک و صفحه‌های رهکام: src/app/(workspace)/rahcom/_shared/rahcom-section.tsx
-- فیلتر نقشه: src/app/(workspace)/rahcom/map/open-street-map.tsx
-- فیلتر تردد: src/app/(workspace)/rahcom/daily-traffic/rahcom-daily-traffic.tsx
-- فیلتر لیست سولار: src/app/(workspace)/rahcom/solar-daily/rahcom-solar-daily.tsx
+- رابط ویرایش و فهرست سامانه: src/app/(workspace)/(rahcom)/rahcom/systems/rahcom-systems-list.tsx
+- فیلتر مشترک و صفحه‌های رهکام: src/app/(workspace)/(rahcom)/rahcom/_shared/rahcom-section.tsx
+- فیلتر نقشه: src/app/(workspace)/(rahcom)/rahcom/map/open-street-map.tsx
+- فیلتر تردد: src/app/(workspace)/(rahcom)/rahcom/daily-traffic/rahcom-daily-traffic.tsx
+- فیلتر لیست سولار: src/app/(workspace)/(rahcom)/rahcom/solar-daily/rahcom-solar-daily.tsx
 - اعتبارسنجی سمت سرور: rahyar-back/src/rahcom/rahcom.dto.ts
 - انتقال داده: rahyar-back/prisma/migrations/20261031130000_move_solar_specials_to_systems/migration.sql
 

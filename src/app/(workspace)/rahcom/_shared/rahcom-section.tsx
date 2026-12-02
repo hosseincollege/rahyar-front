@@ -6,11 +6,12 @@ import { CircleOff, ClipboardList, Combine, Copy, Download, Layers, LocateFixed,
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { OpenStreetMap, type IncidentMapSummary, type UnmappedSolarDetail } from '@/app/(workspace)/rahcom/map/open-street-map';
 import { RahcomActions } from '@/app/(workspace)/rahcom/actions/rahcom-actions';
 import { RahcomSystemsList } from '@/app/(workspace)/rahcom/systems/rahcom-systems-list';
-import { RahcomSitesList } from '@/app/(workspace)/rahcom/sites/rahcom-sites-list';
+import { RahcomSitesList } from '@/app/(workspace)/documents/rahcom/sites/rahcom-sites-list';
 import { RahcomDailyTraffic } from '@/app/(workspace)/rahcom/daily-traffic/rahcom-daily-traffic';
 import { RahcomSolarDaily } from '@/app/(workspace)/rahcom/solar-daily/rahcom-solar-daily';
 import { RahcomHeaderDate } from '@/app/(workspace)/rahcom/_shared/rahcom-header-date';
@@ -21,7 +22,7 @@ import { getCurrentOrganizationId, getCurrentUser } from '@/lib/api/shared/auth-
 import { settingsApi } from '@/lib/api/settings-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { RahcomTickets } from '@/app/(workspace)/rahcom/tickets/rahcom-tickets';
-import { RahcomInventory } from '@/app/(workspace)/rahcom/inventory/rahcom-inventory';
+import { RahcomInventory } from '@/app/(workspace)/documents/rahcom/inventory/rahcom-inventory';
 import { RahcomAggregateList } from '@/app/(workspace)/rahcom/aggregate/rahcom-aggregate-list';
 import { rahcomApi } from '@/lib/api/rahcom/rahcom-api';
 import type { RahcomSolarSnapshot } from '@/lib/api/rahcom/rahcom-api';
@@ -47,10 +48,13 @@ const MapSearchCapsule = memo(function MapSearchCapsule({ locale, initialQuery, 
   const inputRef = useRef<HTMLInputElement>(null);
   const clearButtonRef = useRef<HTMLButtonElement>(null);
   const searchTimerRef = useRef<number | null>(null);
+  const [inputValue, setInputValue] = useState(initialQuery);
+  useEffect(() => setInputValue(initialQuery), [initialQuery]);
   useEffect(() => () => {
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
   }, []);
   const updateQuery = (value: string) => {
+    setInputValue(value);
     if (clearButtonRef.current) clearButtonRef.current.hidden = !value;
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     // Keep native input echo immediate; map filtering can wait until typing settles.
@@ -60,16 +64,17 @@ const MapSearchCapsule = memo(function MapSearchCapsule({ locale, initialQuery, 
     }, 220);
   };
   const clearQuery = () => {
+    setInputValue('');
     if (inputRef.current) inputRef.current.value = '';
     updateQuery('');
     inputRef.current?.focus();
   };
   return <label className="rahcom-search-capsule rahcom-search-capsule--outer-focus inline-flex h-9 w-44 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-3 text-foreground focus-within:border-primary" aria-label={uiMessage(locale, 'rahcomSearchOnMap')}>
     <Search size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-    <input ref={inputRef} defaultValue={initialQuery} onInput={(event) => updateQuery(event.currentTarget.value)} placeholder={uiMessage(locale, 'rahcomSearchSystems')} aria-label={uiMessage(locale, 'rahcomSearchOnMap')} className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground focus:outline-none focus:ring-0" dir="auto" />
+    <input ref={inputRef} value={inputValue} onInput={(event) => updateQuery(event.currentTarget.value)} placeholder={uiMessage(locale, 'rahcomSearchSystems')} aria-label={uiMessage(locale, 'rahcomSearchOnMap')} className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground focus:outline-none focus:ring-0" dir="auto" />
     <button ref={clearButtonRef} type="button" hidden={!initialQuery} onClick={clearQuery} aria-label={uiMessage(locale, 'searchClear')} title={uiMessage(locale, 'searchClear')} className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X size={14} /></button>
   </label>;
-}, (previous, next) => previous.locale === next.locale && previous.onQueryChange === next.onQueryChange);
+}, (previous, next) => previous.locale === next.locale && previous.initialQuery === next.initialQuery && previous.onQueryChange === next.onQueryChange);
 
 export function SolarSnapshotPicker({ snapshots, selectedId, locale, onSelect, canDelete = false, deletingId = null, onDelete }: { snapshots: RahcomSolarSnapshot[]; selectedId: string; locale: Parameters<typeof uiMessage>[0]; onSelect: (id: string) => void; canDelete?: boolean; deletingId?: string | null; onDelete?: (snapshot: RahcomSolarSnapshot) => void }) {
   const [open, setOpen] = useState(false);
@@ -179,6 +184,7 @@ function MapSystemsCapsule({ systemsCount, details, locale }: { systemsCount: nu
 }
 
 export function RahcomSectionPage({ section }: { section: RahcomSection }) {
+  const router = useRouter();
   const { locale } = usePreferences();
   const { date } = useRahcomDate();
   const [province, setProvince] = useState('');
@@ -213,6 +219,29 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
   const [mapLocating, setMapLocating] = useState(false);
   const locateMeAction = useRef<(() => void) | null>(null);
   const [canLocateMe, setCanLocateMe] = useState(false);
+
+  useEffect(() => {
+    if (section === 'map') {
+      const pendingSearch = window.sessionStorage.getItem('rahyar-rahcom-map-search');
+      if (pendingSearch) {
+        setMapSearchQuery(pendingSearch);
+        window.sessionStorage.removeItem('rahyar-rahcom-map-search');
+      }
+    }
+    const showSystemOnMap = (event: Event) => {
+      const detail = (event as CustomEvent<{ systemId?: string; systemCode?: string }>).detail;
+      if (!detail?.systemId || !detail.systemCode) return;
+      window.sessionStorage.setItem('rahyar-rahcom-focus-system', detail.systemId);
+      if (section === 'map') {
+        setMapSearchQuery(detail.systemCode);
+        return;
+      }
+      window.sessionStorage.setItem('rahyar-rahcom-map-search', detail.systemCode);
+      router.push('/rahcom/map');
+    };
+    window.addEventListener('rahyar:show-system-on-map', showSystemOnMap);
+    return () => window.removeEventListener('rahyar:show-system-on-map', showSystemOnMap);
+  }, [router, section]);
   const [aggregateSetOperation, setAggregateSetOperation] = useState<'union' | 'intersection'>('union');
   const [aggregateSources, setAggregateSources] = useState({ traffic: true, road: true, solar: true, tickets: true });
   useEffect(() => {

@@ -7,14 +7,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
-  AlertCircle,
   Building2,
   CheckCircle2,
-  ChevronDown,
   Edit3,
   FileCheck,
   FileDown,
-  FileSpreadsheet,
   FileUp,
   Globe,
   Image as ImageIcon,
@@ -105,7 +102,6 @@ export function CompanyInformationPage() {
 
   // استیت‌های فرآیند اعتبارسنجی و ثبت مرحله‌ای فایل جیسون
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
-  const [isImportPanelOpen, setIsImportPanelOpen] = useState(false);
   const [validatedData, setValidatedData] = useState<CompanyImportData | null>(null);
   const [importing, setImporting] = useState(false);
   const [jsonValidationMessage, setJsonValidationMessage] = useState<{
@@ -237,7 +233,6 @@ export function CompanyInformationPage() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setIsImportPanelOpen(true);
 
     if (!orgId) {
       showToast('error', 'شناسه سازمان برای بارگذاری لوگو در دسترس نیست.');
@@ -403,7 +398,6 @@ export function CompanyInformationPage() {
     setSelectedFileName(null);
     setValidatedData(null);
     setJsonValidationMessage(null);
-    setIsImportPanelOpen(false);
   };
 
   // ۲. ارسال و ثبت قطعی داده‌های اعتبارسنجی‌شده (Confirm Step)
@@ -522,48 +516,12 @@ export function CompanyInformationPage() {
         {!canEdit && <span className="inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-background px-3 text-xs text-muted-foreground">دسترسی فقط مشاهده</span>}
       </SettingsPageToolbar>
 
-      {/* بخش ۱: دریافت قالب و ورود اطلاعات؛ فقط برای کاربران دارای مجوز ویرایش */}
-      {canEdit && <details open={isImportPanelOpen} onToggle={(event) => setIsImportPanelOpen(event.currentTarget.open)} className="group rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FileSpreadsheet className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground sm:text-base">
-                ورود اطلاعات از طریق فایل JSON
-              </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                دانلود فایل نمونه، بارگذاری جهت اعتبارسنجی و سپس ثبت قطعی
-              </p>
-            </div>
-          </div>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-
-        {/* وضعیت اعتبارسنجی و اکشن ثبت قطعی فایل */}
-        {jsonValidationMessage && (
-          <div className="mt-4 space-y-3">
-            <div
-              className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs font-medium ${
-                jsonValidationMessage.type === 'success'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'border-destructive/30 bg-destructive/10 text-destructive'
-              }`}
-            >
-              {jsonValidationMessage.type === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              )}
-              <span className="leading-relaxed">{jsonValidationMessage.text}</span>
-            </div>
-
-          </div>
-        )}
-      </details>}
-
       {/* بخش ۲: فرم و اطلاعات هویتی و ثبتی شرکت */}
+      {canEdit && jsonValidationMessage && (
+        <p role="status" aria-live="polite" className={`text-sm ${jsonValidationMessage.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
+          {jsonValidationMessage.text}
+        </p>
+      )}
       <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4 mb-6">
           <div className="flex items-center gap-3">

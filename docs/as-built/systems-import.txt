@@ -4,7 +4,7 @@ The systems import maps common English and Persian headers. The system code fiel
 
 The supplied Ips Sobyar - با کد محور.xlsx workbook has 162 data rows. With its current contents, 136 rows have a system code and valid coordinates and can be imported. The remaining rows have blank codes or missing/invalid coordinates.
 
-Implementation: src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx
+Implementation: src/app/(workspace)/(rahcom)/rahcom/systems/rahcom-systems-list.tsx
 
 The Systems page reads the province-scoped systems API for every province, including Isfahan. The tracked workbook at src/province-backup/ESF-systems.xlsx is retained as a portable backup/reference file, not as the runtime source of truth. The Systems toolbar provides four separate actions: save a database snapshot as a machine-readable backup workbook; restore a backup workbook into the database; upload an external Excel workbook; and download the current user-facing systems list. A multi-province backup includes a province column and can be restored from the all-provinces view. A province-specific restore only imports rows for the selected province.
 

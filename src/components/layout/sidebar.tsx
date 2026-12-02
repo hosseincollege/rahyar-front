@@ -23,6 +23,7 @@ import {
   Files,
   ExternalLink,
   LogOut,
+  GitBranch,
   Settings,
   User,
 } from 'lucide-react';
@@ -89,6 +90,12 @@ const navigation: NavigationItem[] = [
     ],
   },
   {
+    id: 'workflows',
+    titleKey: 'sidebarWorkflow',
+    icon: GitBranch,
+    href: '/workflow',
+  },
+  {
     id: 'development',
     titleKey: 'sidebarDevelopment',
     icon: Code2,
@@ -96,6 +103,8 @@ const navigation: NavigationItem[] = [
     sub: [
       { titleKey: 'developmentSiteVisits', href: '/development/site-visits' },
       { titleKey: 'sidebarTestData', href: '/development/test-data' },
+      { titleKey: 'developmentDesignSpecs', href: '/development/design-specs' },
+      { titleKey: 'developmentBackups', href: '/development/backups' },
     ],
   },
 ];
@@ -314,7 +323,7 @@ export function Sidebar({
       id="erp-mobile-navigation"
       data-mobile-open={isMobileOpen}
       className="
-        erp-sidebar-drawer fixed bottom-0 start-0 top-16 z-40 flex min-h-0 max-w-[calc(100vw-0.5rem)]
+        erp-sidebar-drawer absolute bottom-0 start-0 top-16 z-40 flex min-h-0 max-w-[calc(100vw-0.5rem)]
         md:sticky md:inset-auto md:top-16 md:z-40 md:h-[calc(100vh-4rem)] md:max-w-none
         shrink-0 select-none
         transition-all duration-300

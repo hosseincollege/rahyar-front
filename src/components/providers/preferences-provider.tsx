@@ -20,7 +20,7 @@ import {
   type SaveOrganizationAppearance,
   type SaveUserPreferences,
 } from '@/lib/api/shared/preferences-api';
-import { getAccessToken } from '@/lib/api-client';
+import { ACCESS_TOKEN_KEY, AUTH_USER_STORAGE_KEY, getAccessToken } from '@/lib/api-client';
 
 export {
   getLocaleDirection,
@@ -321,7 +321,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       dispatchPreferencesChanged();
     };
     const handleAuthStorageChange = (event: StorageEvent) => {
-      if (event.key !== 'access_token') return;
+      if (event.key !== ACCESS_TOKEN_KEY && event.key !== AUTH_USER_STORAGE_KEY && event.key !== null) return;
       if (getAccessToken()) void loadUserPreferences();
       else resetPreferences();
     };

@@ -22,7 +22,7 @@ import Link from 'next/link';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 
-import { getCurrentOrganizationId } from '@/lib/api/shared/auth-api';
+import { getCurrentOrganizationId, getCurrentUser } from '@/lib/api/shared/auth-api';
 import { settingsApi, type UserItem, type BranchItem, type DepartmentItem, type RoleItem } from '@/lib/api/settings-api';
 
 import { UserFormModal, type UserFormData } from './user-form-modal';
@@ -99,6 +99,7 @@ export function UserAccountsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [canManagePrivilegedRoles, setCanManagePrivilegedRoles] = useState(false);
+  const [isOrganizationOwner, setIsOrganizationOwner] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
 
@@ -150,6 +151,8 @@ export function UserAccountsPage() {
       setCanManage(access.canManageUsers ?? false);
       setCanManagePrivilegedRoles(access.canManageRahcom);
       setUsers(response ?? []);
+      const currentUserId = getCurrentUser()?.id;
+      setIsOrganizationOwner(Boolean(currentUserId && response.some((user) => user.id === currentUserId && user.isOrganizationOwner)));
       setBranches(branchOptions ?? []);
       setDepartments(departmentOptions ?? []);
       setRoles(roleOptions ?? []);
@@ -452,6 +455,7 @@ export function UserAccountsPage() {
   };
 
   const handleDeleteUser = async (user: UserItem) => {
+    if (user.isOrganizationOwner) return;
     if (user.isSystemUser) {
       setErrorMessage(message('accountSystemUserDeleteDenied'));
       return;
@@ -475,6 +479,29 @@ export function UserAccountsPage() {
       const savedUsers = await settingsApi.removeUser(organizationId, user.id);
       setUsers(savedUsers);
       setSuccessMessage(message('accountUserDeleted'));
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error, message('accountUserDeleteFailed')));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteAllUsers = async () => {
+    if (!canManage || !isOrganizationOwner || users.length <= 1) return;
+    if (!window.confirm(message('accountDeleteAllUsersConfirm'))) return;
+
+    try {
+      setIsSaving(true);
+      setErrorMessage(null);
+      const organizationId = getCurrentOrganizationId();
+      if (!organizationId) {
+        setErrorMessage(uiMessage(locale, 'accountOrganizationMissing'));
+        return;
+      }
+      const savedUsers = await settingsApi.removeAllUsers(organizationId);
+      const deletedCount = Math.max(0, users.length - savedUsers.length);
+      setUsers(savedUsers);
+      setSuccessMessage(message('accountDeleteAllUsersSuccess').replace('{count}', new Intl.NumberFormat(locale).format(deletedCount)));
     } catch (error) {
       setErrorMessage(getErrorMessage(error, message('accountUserDeleteFailed')));
     } finally {
@@ -519,6 +546,7 @@ export function UserAccountsPage() {
         {canManage && <button type="button" onClick={openCreateUserModal} disabled={isSaving} aria-label={message('accountAddUser')} title={message('accountAddUser')} className="grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Plus className="size-4" aria-hidden="true" /></button>}
         <button type="button" onClick={handleDownloadSampleDirect} disabled={isSaving} aria-label={message('accountDownloadSample')} title={message('accountDownloadSample')} className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"><Download className="size-4" aria-hidden="true" /></button>
         {canManage && <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isSaving} aria-label={message('accountUploadJson')} title={message('accountUploadJson')} className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50">{isSaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}</button>}
+        {canManage && isOrganizationOwner && <button type="button" onClick={() => void handleDeleteAllUsers()} disabled={isSaving || users.length <= 1} aria-label={message('accountDeleteAllUsers')} title={message('accountDeleteAllUsers')} className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"><Trash2 className="size-4" aria-hidden="true" /></button>}
         <label className="rahcom-search-capsule relative block w-56 max-w-[15rem] shrink-0 rounded-full">
           <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={message('usersSearchPlaceholder')} aria-label={message('usersSearchPlaceholder')} className="h-9 w-full rounded-full border border-border bg-background ps-9 pe-3 text-start text-sm outline-none focus:border-primary" />
@@ -610,7 +638,7 @@ export function UserAccountsPage() {
                       </td>
                       {canManage && <td className="px-5 py-4">
                         <div className="flex items-center justify-end gap-1">
-                          {canManage && (canManagePrivilegedRoles || !hasAdministratorRole(user)) && <button
+                          {canManage && !user.isOrganizationOwner && (canManagePrivilegedRoles || !hasAdministratorRole(user)) && <button
                             type="button"
                             onClick={() => openEditUserModal(user)}
                             disabled={isSaving}

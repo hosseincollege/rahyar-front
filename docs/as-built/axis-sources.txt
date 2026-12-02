@@ -9,4 +9,4 @@ In the systems workbook, the «محور» column maps to `announcedAxis` and «�
 
 The additive Prisma migration `20261031200000_separate_announced_axes` adds the announced name field and copies existing named axes with a declared code into it, preserving the prior axis values during migration.
 
-Implementation: `src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx`, `src/app/(workspace)/rahcom/map/open-street-map.tsx`, `src/app/(workspace)/rahcom/solar-daily/rahcom-solar-daily.tsx`, `../rahyar-back/src/rahcom/rahcom.service.ts`, and `../rahyar-back/prisma/schema/rahcom.prisma`.
+Implementation: `src/app/(workspace)/(rahcom)/rahcom/systems/rahcom-systems-list.tsx`, `src/app/(workspace)/(rahcom)/rahcom/map/open-street-map.tsx`, `src/app/(workspace)/(rahcom)/rahcom/solar-daily/rahcom-solar-daily.tsx`, `../rahyar-back/src/rahcom/rahcom.service.ts`, and `../rahyar-back/prisma/schema/rahcom.prisma`.

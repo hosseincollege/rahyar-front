@@ -5,15 +5,15 @@
 رهکام برای مدیریت سامانه‌های میدانی و مشاهده/ثبت اطلاعات عملیاتی آن‌هاست. فهرست و نقشه براساس داده‌های مجاز کاربر کار می‌کنند؛ داده‌های حساس یا عملیات نوشتن باید از API و مجوزهای بک‌اند عبور کنند.
 
 صفحه‌ها و مسیرهای رابط
-src/app/(workspace)/rahcom/page.tsx : صفحه ورودی رهکام و خلاصه‌های مرتبط.
-src/app/(workspace)/rahcom/map/open-street-map.tsx : نقشه، نشانگرهای سامانه، محدوده و کنترل‌های نقشه.
-src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx : فهرست محورها و کد سامانه‌ها، جست‌وجو، و پنجره جزئیات سامانه.
-src/app/(workspace)/rahcom/daily-traffic/rahcom-daily-traffic.tsx : مشاهده تردد روزانه و فیلتر رکوردهای بارگذاری‌شده.
-src/app/(workspace)/rahcom/solar-daily/rahcom-solar-daily.tsx : ثبت/مرور گزارش سولار، فیلتر وضعیت، مقایسه گزارش‌ها، مدیریت فهرست ویژه و خروجی.
-src/app/(workspace)/rahcom/tickets/rahcom-tickets.tsx : مشاهده تیکت‌های واردشده، استخراج عنوان تجهیز و ویرایش توضیحات هر تیکت. ستون توضیحات فشرده است؛ کلیک، پنجرهٔ کوچک بدون تیرگی پس‌زمینه برای نمایش کامل متن با حفظ خط‌های جدید را باز می‌کند و مدیر از همان پنجره متن را ویرایش و ذخیره می‌کند. توضیحات در جدول rahcom_imported_tickets ذخیره می‌شوند و هنگام بارگذاری دوبارهٔ همان فهرست برای تیکت‌های هم‌شماره حفظ می‌شوند؛ ویرایش از PUT /rahcom/tickets/:id/description انجام می‌شود.
-src/app/(workspace)/rahcom/actions/rahcom-actions.tsx : ثبت و مرور اقدامات و فعالیت‌ها.
-src/app/(workspace)/rahcom/_shared/rahcom-system-history.tsx : تاریخچه فعالیت یک سامانه.
-src/app/(workspace)/rahcom/_shared/rahcom-axes-manager.tsx : مدیریت محورهای قابل استفاده.
+src/app/(workspace)/(rahcom)/rahcom/page.tsx : صفحه ورودی رهکام و خلاصه‌های مرتبط.
+src/app/(workspace)/(rahcom)/rahcom/map/open-street-map.tsx : نقشه، نشانگرهای سامانه، محدوده و کنترل‌های نقشه.
+src/app/(workspace)/(rahcom)/rahcom/systems/rahcom-systems-list.tsx : فهرست محورها و کد سامانه‌ها، جست‌وجو، و پنجره جزئیات سامانه.
+src/app/(workspace)/(rahcom)/rahcom/daily-traffic/rahcom-daily-traffic.tsx : مشاهده تردد روزانه و فیلتر رکوردهای بارگذاری‌شده.
+src/app/(workspace)/(rahcom)/rahcom/solar-daily/rahcom-solar-daily.tsx : ثبت/مرور گزارش سولار، فیلتر وضعیت، مقایسه گزارش‌ها، مدیریت فهرست ویژه و خروجی.
+src/app/(workspace)/(rahcom)/rahcom/tickets/rahcom-tickets.tsx : مشاهده تیکت‌های واردشده، استخراج عنوان تجهیز و ویرایش توضیحات هر تیکت. ستون توضیحات فشرده است؛ کلیک، پنجرهٔ کوچک بدون تیرگی پس‌زمینه برای نمایش کامل متن با حفظ خط‌های جدید را باز می‌کند و مدیر از همان پنجره متن را ویرایش و ذخیره می‌کند. توضیحات در جدول rahcom_imported_tickets ذخیره می‌شوند و هنگام بارگذاری دوبارهٔ همان فهرست برای تیکت‌های هم‌شماره حفظ می‌شوند؛ ویرایش از PUT /rahcom/tickets/:id/description انجام می‌شود.
+src/app/(workspace)/(rahcom)/rahcom/actions/rahcom-actions.tsx : ثبت و مرور اقدامات و فعالیت‌ها.
+src/app/(workspace)/(rahcom)/rahcom/_shared/rahcom-system-history.tsx : تاریخچه فعالیت یک سامانه.
+src/app/(workspace)/(rahcom)/rahcom/_shared/rahcom-axes-manager.tsx : مدیریت محورهای قابل استفاده.
 
 API و مدل‌ها
 src/lib/api/rahcom/rahcom-api.ts توابع کلاینت و نوع‌های مشترک را نگه می‌دارد.
@@ -42,12 +42,12 @@ rahyar-back/src/rahcom/rahcom.dto.ts شکل و اعتبار ورودی‌ها ر
 - رفتار نقشه و فهرست تا حد ممکن از مدل RahcomSystem مشترک استفاده کند تا نمایش اطلاعات یک سامانه ناسازگار نشود.
 
 گردش کار روزانه در صفحه اقدامات
-صفحه src/app/(workspace)/rahcom/actions/rahcom-actions.tsx سه مرحله برنامه مراجعه، گزارش تکمیلی پایان کار و به‌روزرسانی فایل اکسل را به تفکیک تاریخ و استان نمایش می‌دهد. بخش‌های VISIT_PLAN، COMPLETION_REPORT و EXCEL_UPDATE از API فعالیت‌های Rahcom خوانده می‌شوند و با PUT /rahcom/activities/daily-workflow ذخیره می‌شوند؛ سرویس استان را با دسترسی کاربر محدود می‌کند و برای هر مرحله امکان حذف مقدار خالی را دارد. مهلت اکسل روز بعد از تاریخ انتخاب‌شده است و نام فایل اختیاری ثبت می‌شود. پیاده‌سازی رابط در rahcom-daily-workflow.tsx و DTO و کنترل دسترسی در rahyar-back/src/rahcom/ قرار دارد.
+صفحه src/app/(workspace)/(rahcom)/rahcom/actions/rahcom-actions.tsx سه مرحله برنامه مراجعه، گزارش تکمیلی پایان کار و به‌روزرسانی فایل اکسل را به تفکیک تاریخ و استان نمایش می‌دهد. بخش‌های VISIT_PLAN، COMPLETION_REPORT و EXCEL_UPDATE از API فعالیت‌های Rahcom خوانده می‌شوند و با PUT /rahcom/activities/daily-workflow ذخیره می‌شوند؛ سرویس استان را با دسترسی کاربر محدود می‌کند و برای هر مرحله امکان حذف مقدار خالی را دارد. مهلت اکسل روز بعد از تاریخ انتخاب‌شده است و نام فایل اختیاری ثبت می‌شود. پیاده‌سازی رابط در rahcom-daily-workflow.tsx و DTO و کنترل دسترسی در rahyar-back/src/rahcom/ قرار دارد.
 در فرم روزانهٔ اقدامات، «یادداشت روز» و «اکسل گزارش روزانه» جدا هستند. وضعیت تکمیل اکسل و نام فایل در رکورد EXCEL_UPDATE ذخیره و هنگام انتخاب دوبارهٔ همان روز بازیابی می‌شوند.
 
 در صفحه اقدامات، آیکون کپی کنار انتخاب‌گر تاریخ، عنوان تاریخ شمسی انتخاب‌شده و استان فعال را به صورت «روز هفته، روز و ماه سال، استان نام استان» در کلیپ‌بورد کپی می‌کند. وقتی دسترسی همه استان‌ها انتخاب شده باشد، استان از انتخاب‌گر همان صفحه خوانده می‌شود.
 
-کپسول شمارش سامانه‌ها در نوار انتخاب تاریخ پس از تاریخ نمایش داده می‌شود. شمارش با فهرست جاری هماهنگ است: ردیف‌های فهرست راه، سامانه‌های یکتای تردد و تیکت، ردیف‌های قابل‌نمایش جدول وضعیت سولار پس از اعمال فیلترها، و ردیف‌های سامانه در نمای تجمیعی. مؤلفه مشترک آن src/app/(workspace)/rahcom/_shared/rahcom-count-capsule.tsx است؛ جدول سولار شمارش نهایی را پس از فیلتر تجهیزات، محدوده استان، رخدادها و جست‌وجو گزارش می‌کند.
+کپسول شمارش سامانه‌ها در نوار انتخاب تاریخ پس از تاریخ نمایش داده می‌شود. شمارش با فهرست جاری هماهنگ است: ردیف‌های فهرست راه، سامانه‌های یکتای تردد و تیکت، ردیف‌های قابل‌نمایش جدول وضعیت سولار پس از اعمال فیلترها، و ردیف‌های سامانه در نمای تجمیعی. مؤلفه مشترک آن src/app/(workspace)/(rahcom)/rahcom/_shared/rahcom-count-capsule.tsx است؛ جدول سولار شمارش نهایی را پس از فیلتر تجهیزات، محدوده استان، رخدادها و جست‌وجو گزارش می‌کند.
 
 جدول سولار همان سه حالت منبع محور نقشه را دارد: محورهای فایل تردد، محورهای عملیاتی رهیار و زون‌بندی. تغییر حالت فقط نام محور را عوض می‌کند؛ کد محور از سامانه یا فایل تردد در هر سه حالت ثابت می‌ماند. زون‌بندی فقط برای استان اصفهان فعال است.
 
@@ -62,7 +62,7 @@ Daily actions workflow: selected systems are one record per system. The date too
 Rahcom Sites page: `/rahcom/sites` presents all seven sheets from the supplied USO sites workbook with local search, province filtering, paginated rows, and Excel export. Its workbook data is served through the authenticated `/rahcom/sites?province=...` API; the backend enforces Rahcom access and filters province rows before returning any data. The source workbook values are bundled privately in `rahyar-back/src/rahcom/data/uso-sites.json`; the page does not expose a public all-province workbook.
 Shared toolbar date picker
 
-Rahcom toolbar date capsules use `src/app/(workspace)/rahcom/_shared/rahcom-header-date.tsx`. Month-calendar weekday headings show one localized character, while retaining the complete weekday in accessible labels and titles. The month picker is 360px wide on desktop and constrained to the viewport on mobile. The same initial-label rule is used in the week selector.
+Rahcom toolbar date capsules use `src/app/(workspace)/(rahcom)/rahcom/_shared/rahcom-header-date.tsx`. Month-calendar weekday headings show one localized character, while retaining the complete weekday in accessible labels and titles. The month picker is 360px wide on desktop and constrained to the viewport on mobile. The same initial-label rule is used in the week selector.
 
 Rahcom province prerequisite
 All Rahcom routes are gated by active organization provinces and the current user's eligibility, returned from /rahcom/me. The province list is derived from active organization branches mapped to supported province IDs. The user must either have a province assignment or explicitly select a province in the top header; the only configured province is never auto-selected and `all` does not satisfy the selection requirement. Rahcom data APIs enforce the same checks. Fixed Isfahan backup routes also verify Isfahan is configured before reading or writing workbook files.

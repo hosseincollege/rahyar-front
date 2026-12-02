@@ -16,7 +16,6 @@ import {
   AuthUser,
 } from '@/lib/api/shared/auth-api';
 import {
-  resolveOrganizationLogoUrl,
   settingsApi,
   type OrganizationBranding,
 } from '@/lib/api/settings-api';
@@ -213,6 +212,13 @@ export function TopHeader({
       document.removeEventListener('pointermove', moveDrag);
       document.removeEventListener('pointerup', finishDrag);
       document.removeEventListener('pointercancel', finishDrag);
+      const drag = headerDragRef.current;
+      if (drag) {
+        drag.shell.style.transform = drag.previousTransform;
+        drag.shell.style.transition = drag.previousTransition;
+        drag.shell.style.willChange = drag.previousWillChange;
+        headerDragRef.current = null;
+      }
     };
   }, [enableMobileHorizontalElasticDrag]);
 
@@ -623,9 +629,9 @@ export function TopHeader({
             aria-haspopup="menu"
             aria-expanded={isAccountMenuOpen}
             className={`
-              pointer-events-auto flex size-10 cursor-pointer select-none items-center justify-center
-              rounded-full border p-0 transition-all sm:h-10 sm:w-44 sm:justify-start
-              sm:gap-2.5 sm:rounded-2xl sm:p-1.5 sm:pe-4 sm:ps-1.5
+              pointer-events-auto flex size-9 cursor-pointer select-none items-center justify-center
+              rounded-xl border p-0 transition-all sm:h-9 sm:w-44 sm:justify-start
+              sm:gap-2.5 sm:rounded-xl sm:pe-3 sm:ps-0
               ${isAccountMenuOpen ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--background)] hover:text-[var(--primary)]'}
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40
             `}
@@ -634,20 +640,20 @@ export function TopHeader({
           <div
             className="
               pointer-events-none
-              flex h-7 w-7 shrink-0 items-center
+              relative z-10 -m-px flex h-9 w-9 shrink-0 items-center
               justify-center overflow-hidden rounded-full
               font-black text-black shadow-inner text-xs
             "
             style={{ backgroundColor: 'var(--primary)' }}
           >
             {user?.avatarUrl ? (
-              <Image src={user.avatarUrl} alt="" width={28} height={28} unoptimized className="h-full w-full object-cover" />
+              <Image src={user.avatarUrl} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" />
             ) : user?.lastName?.trim() ? (
               user.lastName.trim().charAt(0).toLocaleUpperCase(locale)
             ) : user?.name ? (
               user.name.charAt(0).toLocaleUpperCase(locale)
             ) : (
-              <User size={17} />
+              <User size={25} />
             )}
           </div>
 
@@ -732,36 +738,19 @@ export function TopHeader({
           <div
             className={`
               flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden sm:h-12 sm:w-12
-              rounded-xl
+              rounded-none overflow-visible
               ${logoShadowClassName}
             `}
           >
-            {organizationBranding?.logoUrl ? (
-              <Image
-                src={
-                  resolveOrganizationLogoUrl(organizationBranding.logoUrl) || ''
-                }
-                alt={message('organizationLogo')}
-                width={32}
-                height={32}
-                unoptimized
-                className="h-full w-full object-contain"
-                onError={() =>
-                  setOrganizationBranding((current) =>
-                    current ? { ...current, logoUrl: null } : current,
-                  )
-                }
-              />
-            ) : (
-              <Image
-                src="/rahyar-road.png?v=1"
-                alt={message('organizationLogo')}
-                width={40}
-                height={40}
-                unoptimized
-                className="h-10 w-10 object-contain"
-              />
-            )}
+            <Image
+              src="/rahyar-road-header.png"
+              alt=""
+              aria-hidden="true"
+              width={48}
+              height={48}
+              unoptimized
+              className="h-full w-full object-contain"
+            />
           </div>
         </Link>
       </div>

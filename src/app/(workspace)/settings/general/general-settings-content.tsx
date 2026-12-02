@@ -5,6 +5,8 @@ import { localeOptions, usePreferences, type BrightnessPreferences, type Contras
 import { uiMessage } from '@/lib/ui-messages';
 import { useTheme } from '@/components/providers/theme';
 import type { OrganizationAppearance, SaveOrganizationAppearance } from '@/lib/api/shared/preferences-api';
+import { Save } from 'lucide-react';
+import { SettingsPageToolbar } from '../components/settings-page-toolbar';
 
 const accentOptions: Array<{
   id: Exclude<OrganizationAppearance['accentPreset'], 'custom'>;
@@ -135,9 +137,31 @@ export function GeneralSettingsContent() {
     }));
   };
 
+  const handleSave = async () => {
+    setIsSaving(true);
+    setSaveError(false);
+    try {
+      await savePreferences({ locale: draftLocale, contrastPreferences: draftContrast, brightnessPreferences: draftBrightness });
+      if (canEditOrganizationAppearance) await saveOrganizationAppearance(draftAppearance);
+      previewContrastPreferences(null);
+      previewOrganizationAppearance(null);
+      previewLocale(null);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-3" dir={localeOptions.find((option) => option.id === locale)?.direction}>
       <h1 className="text-xl font-bold text-foreground">{message('settingsTitle')}</h1>
+      <SettingsPageToolbar>
+        <button type="button" disabled={isSaving} onClick={() => void handleSave()} aria-label={message(isSaving ? 'preferencesSaving' : 'saveChanges')} title={message(isSaving ? 'preferencesSaving' : 'saveChanges')} className="grid size-9 shrink-0 place-items-center rounded-full border border-primary bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60">
+          {isSaving ? <span className="size-4 animate-spin rounded-full border-2 border-current border-e-transparent" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+        </button>
+        {saveError && <p role="alert" className="text-xs text-red-600">{message('preferencesSaveFailed')}</p>}
+      </SettingsPageToolbar>
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -199,31 +223,6 @@ export function GeneralSettingsContent() {
             </select>
           </label>
 
-          <div className="flex flex-wrap items-end justify-between gap-3 lg:col-span-2">
-            {saveError && <p role="alert" className="text-xs text-red-600">{message('preferencesSaveFailed')}</p>}
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={async () => {
-                setIsSaving(true);
-                setSaveError(false);
-                try {
-                  await savePreferences({ locale: draftLocale, contrastPreferences: draftContrast, brightnessPreferences: draftBrightness });
-                  if (canEditOrganizationAppearance) await saveOrganizationAppearance(draftAppearance);
-                  previewContrastPreferences(null);
-                  previewOrganizationAppearance(null);
-                  previewLocale(null);
-                } catch {
-                  setSaveError(true);
-                } finally {
-                  setIsSaving(false);
-                }
-              }}
-              className="ms-auto rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-60"
-            >
-              {isSaving ? message('preferencesSaving') : message('saveChanges')}
-            </button>
-          </div>
         </div>
       </section>
     </div>
