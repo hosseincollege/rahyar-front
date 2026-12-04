@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Extension Rahyar"
+  },
+  "extensionDescription": {
+    "message": "Transfère les champs de mission vers le CRM pour vérification et lit localement l’état SolarWinds."
+  },
+  "popupTitle": {
+    "message": "État des équipements SolarWinds"
+  },
+  "popupDescription": {
+    "message": "Les listes sont lues depuis la page SolarWinds ouverte. L’extension ne modifie pas SolarWinds."
+  },
+  "statusLists": {
+    "message": "Listes d’état des équipements"
+  },
+  "refresh": {
+    "message": "Actualiser la liste"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Ouvrez d’abord une page de liste d’équipements sur solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "Actualisez la page SolarWinds pour permettre la lecture de la liste visible."
+  },
+  "noDevices": {
+    "message": "Aucun équipement avec cet état n’a été trouvé dans la liste visible."
+  },
+  "unnamedDevice": {
+    "message": "Équipement sans nom"
+  },
+  "solarNodeId": {
+    "message": "ID SolarWinds"
+  },
+  "displayId": {
+    "message": "ID affiché"
+  },
+  "selectedCount": {
+    "message": "$1 sélectionné(s)"
+  },
+  "stageSelection": {
+    "message": "Garder la sélection pour la mission"
+  },
+  "clearSelection": {
+    "message": "Effacer la sélection"
+  },
+  "stagedLocally": {
+    "message": "$1 éléments sont conservés uniquement dans cette session du navigateur ; ils n’ont pas été envoyés ni associés à une mission."
+  },
+  "connectionsTitle": {
+    "message": "Connecter les onglets"
+  },
+  "rahyarTab": {
+    "message": "Onglet Rahyar"
+  },
+  "solarTab": {
+    "message": "Onglet SolarWinds"
+  },
+  "portalTab": {
+    "message": "Onglet du portail"
+  },
+  "chooseOpenTab": {
+    "message": "Choisir un onglet ouvert"
+  },
+  "refreshTabs": {
+    "message": "Actualiser les onglets"
+  },
+  "connectTabs": {
+    "message": "Connecter les trois onglets"
+  },
+  "tabsConnected": {
+    "message": "Les trois onglets sont connectés pour cette session."
+  },
+  "tabsNotConnected": {
+    "message": "Sélectionnez les onglets Rahyar, SolarWinds et portail, puis connectez-les."
+  },
+  "tabsNeedReload": {
+    "message": "Rechargez les pages Rahyar, SolarWinds et portail, puis réessayez."
+  },
+  "invalidTabs": {
+    "message": "Choisissez trois onglets différents des bons systèmes."
+  }
+}

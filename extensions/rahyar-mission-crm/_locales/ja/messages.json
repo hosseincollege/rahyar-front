@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Rahyar 拡張機能"
+  },
+  "extensionDescription": {
+    "message": "確認用に出張情報を CRM へ転送し、SolarWinds の状態をローカルで読み取ります。"
+  },
+  "popupTitle": {
+    "message": "SolarWinds 機器の状態"
+  },
+  "popupDescription": {
+    "message": "開いている SolarWinds ページから一覧を読み取ります。SolarWinds は変更しません。"
+  },
+  "statusLists": {
+    "message": "機器状態一覧"
+  },
+  "refresh": {
+    "message": "一覧を更新"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "先に solar.hiweb.ir の機器一覧ページを開いてください。"
+  },
+  "solarReloadNeeded": {
+    "message": "SolarWinds ページを再読み込みして、表示中の一覧を読み取れるようにしてください。"
+  },
+  "noDevices": {
+    "message": "表示中の一覧にこの状態の機器はありません。"
+  },
+  "unnamedDevice": {
+    "message": "名前なしの機器"
+  },
+  "solarNodeId": {
+    "message": "SolarWinds ID"
+  },
+  "displayId": {
+    "message": "表示 ID"
+  },
+  "selectedCount": {
+    "message": "$1 件を選択中"
+  },
+  "stageSelection": {
+    "message": "出張用に選択を保持"
+  },
+  "clearSelection": {
+    "message": "選択を解除"
+  },
+  "stagedLocally": {
+    "message": "$1 件をこのブラウザーセッション内だけで保持しました。出張には送信・関連付けされていません。"
+  },
+  "connectionsTitle": {
+    "message": "タブを接続"
+  },
+  "rahyarTab": {
+    "message": "Rahyar タブ"
+  },
+  "solarTab": {
+    "message": "SolarWinds タブ"
+  },
+  "portalTab": {
+    "message": "ポータルタブ"
+  },
+  "chooseOpenTab": {
+    "message": "開いているタブを選択"
+  },
+  "refreshTabs": {
+    "message": "タブを更新"
+  },
+  "connectTabs": {
+    "message": "3つのタブを接続"
+  },
+  "tabsConnected": {
+    "message": "このセッションで3つのタブを接続しました。"
+  },
+  "tabsNotConnected": {
+    "message": "Rahyar、SolarWinds、ポータルのタブを選択して接続してください。"
+  },
+  "tabsNeedReload": {
+    "message": "Rahyar、SolarWinds、ポータルのページを再読み込みして再試行してください。"
+  },
+  "invalidTabs": {
+    "message": "正しいシステムから異なる3つのタブを選択してください。"
+  }
+}

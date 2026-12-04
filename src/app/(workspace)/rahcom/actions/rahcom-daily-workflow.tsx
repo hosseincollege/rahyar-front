@@ -12,21 +12,33 @@ import { usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 
 type VisitEntry = { systemId: string; kind?: 'system' | 'other'; subjectName?: string; issue: 'radar' | 'system' | ''; visitType: 'local' | 'no_lift' | 'with_lift' | ''; reason: string; performedBy: string; handedOverTo: string };
-type WorkflowCompletion = { plan: boolean; report: boolean; note: boolean; excel: boolean };
-const emptyCompletion: WorkflowCompletion = { plan: false, report: false, note: false, excel: false };
+type DailyNoteLine = { text: string; checked: boolean };
+const uncheckedMark = '\u2610 ';
+const checkedMark = '\u2611 ';
+function parseDailyNote(raw: string): DailyNoteLine[] {
+  if (!raw) return [{ text: '', checked: false }];
+  return raw.split(/\r?\n/).map((line) => line.startsWith(checkedMark)
+    ? { text: line.slice(checkedMark.length), checked: true }
+    : line.startsWith(uncheckedMark)
+      ? { text: line.slice(uncheckedMark.length), checked: false }
+      : { text: line, checked: false });
+}
+function serializeDailyNote(lines: DailyNoteLine[]) {
+  return lines.map((line) => `${line.checked ? checkedMark : uncheckedMark}${line.text}`).join('\n');
+}
 type WorkflowRecordType = 'SYSTEM_CODES' | 'ACTIONS_DATA' | 'VISIT_PLAN' | 'COMPLETION_REPORT' | 'DAILY_NOTE' | 'EXCEL_UPDATE';
 const card = 'min-w-0';
 const field = 'h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary';
 const button = 'inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50';
 
-type EntryReferences = { entries: VisitEntry[]; codes: string[]; completed: WorkflowCompletion };
+type EntryReferences = { entries: VisitEntry[]; codes: string[] };
 
 function parseEntryReferences(raw: string | undefined): EntryReferences {
-  if (!raw) return { entries: [], codes: [], completed: emptyCompletion };
+  if (!raw) return { entries: [], codes: [] };
   try {
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed) || (parsed && typeof parsed === 'object' && Array.isArray((parsed as { entries?: unknown }).entries))) {
-      const data = Array.isArray(parsed) ? null : parsed as { entries: unknown[]; completed?: Partial<WorkflowCompletion> };
+      const data = Array.isArray(parsed) ? null : parsed as { entries: unknown[] };
       const list = Array.isArray(parsed) ? parsed : data?.entries ?? [];
       const unique = new Set<string>();
       const entries = list.flatMap((item): VisitEntry[] => {
@@ -45,12 +57,11 @@ function parseEntryReferences(raw: string | undefined): EntryReferences {
           handedOverTo: typeof value.handedOverTo === 'string' ? value.handedOverTo : '',
         }];
       });
-      const saved = data?.completed;
-      return { entries, codes: [], completed: { plan: Boolean(saved?.plan), report: Boolean(saved?.report), note: Boolean(saved?.note), excel: Boolean(saved?.excel) } };
+      return { entries, codes: [] };
     }
   } catch { /* Older daily records stored system codes rather than JSON entries. */ }
 
-  return { entries: [], codes: [...new Set(raw.split(/[\s,;،|]+/).map((code) => code.trim()).filter(Boolean))], completed: emptyCompletion };
+  return { entries: [], codes: [...new Set(raw.split(/[\s,;،|]+/).map((code) => code.trim()).filter(Boolean))] };
 }
 
 export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneralRequest = 0 }: { date: string | null; province: string; items: RahcomActivity[]; onSaved: () => Promise<void>; addGeneralRequest?: number }) {
@@ -68,8 +79,8 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
   const [searchState, setSearchState] = useState<{ query: string; results: RahcomWorkflowSystem[]; loading: boolean; failed: boolean }>({ query: '', results: [], loading: false, failed: false });
   const [plan, setPlan] = useState('');
   const [report, setReport] = useState('');
-  const [note, setNote] = useState('');
-  const [completed, setCompleted] = useState<WorkflowCompletion>(emptyCompletion);
+  const [noteLines, setNoteLines] = useState<DailyNoteLine[]>([{ text: '', checked: false }]);
+  const noteInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState('');
   const [error, setError] = useState('');
@@ -106,8 +117,7 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
     const legacyReferences = parseEntryReferences(records.SYSTEM_CODES?.description ?? undefined);
     setPlan(records.VISIT_PLAN?.description ?? '');
     setReport(records.COMPLETION_REPORT?.description ?? '');
-    setNote(records.DAILY_NOTE?.description ?? '');
-    setCompleted({ ...savedReferences.completed, excel: Boolean(records.EXCEL_UPDATE?.description) });
+    setNoteLines(parseDailyNote(records.DAILY_NOTE?.description ?? ''));
     setLoadingSavedSystems(true);
     const ids = [...new Set([...savedReferences.entries, ...legacyReferences.entries].filter((entry) => entry.kind !== 'other').map((entry) => entry.systemId))];
     const codes = [...new Set([...savedReferences.codes, ...legacyReferences.codes])];
@@ -248,7 +258,7 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
     setSaving(true);
     setError('');
     try {
-      await rahcomApi.saveDailyWorkflow({ date, province, systemCodes: selectedSystems.filter((row) => row.entry.kind !== 'other').map((row) => row.system.systemCode).join('\n'), actionsData: JSON.stringify({ entries, completed }), visitPlan: plan, completionReport: report, dailyNote: note, excelUpdated: completed.excel });
+      await rahcomApi.saveDailyWorkflow({ date, province, systemCodes: selectedSystems.filter((row) => row.entry.kind !== 'other').map((row) => row.system.systemCode).join('\n'), actionsData: JSON.stringify({ entries }), visitPlan: plan, completionReport: report, dailyNote: serializeDailyNote(noteLines), excelUpdated: false });
       dirtyRef.current = false;
       await onSaved();
     } catch (cause) {
@@ -308,17 +318,21 @@ export function RahcomDailyWorkflow({ date, province, items, onSaved, addGeneral
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => { dirtyRef.current = true; box.set(makeText(box.key)); }} disabled={saving || !selectedSystems.length} className="grid size-8 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-50" aria-label={`بازسازی ${box.label}`} title={`بازسازی ${box.label}`}><RefreshCw size={15} aria-hidden="true" /></button>
             <button type="button" disabled={saving || !box.value.trim()} onClick={() => void copyText(box.key, box.value)} className="grid size-8 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-50" aria-label={`کپی ${box.label}`} title={`کپی ${box.label}`}>{copied === box.key ? <Check size={15} /> : <Copy size={15} />}</button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground"><input type="checkbox" checked={completed[box.key]} disabled={saving} onChange={(event) => { dirtyRef.current = true; setCompleted((current) => ({ ...current, [box.key]: event.target.checked })); }} className="size-4 accent-primary" />انجام شد</label>
           </div>
         </div>
         <textarea id={`actions-${box.key}`} maxLength={10000} value={box.value} disabled={saving} onChange={(event) => { dirtyRef.current = true; box.set(event.target.value); }} placeholder={`${box.label} را بنویسید یا با انتخاب سامانه‌ها بسازید…`} className="min-h-40 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm leading-6 text-foreground outline-none focus:border-primary disabled:opacity-60" dir="auto" />
       </div>)}
       <div className={`${card} grid content-start gap-2`}>
-        <div className="flex min-h-9 items-center justify-between gap-2"><label htmlFor="actions-daily-note" className="text-sm font-semibold text-foreground">یادداشت</label><label className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground"><input type="checkbox" checked={completed.note} disabled={saving} onChange={(event) => { dirtyRef.current = true; setCompleted((current) => ({ ...current, note: event.target.checked })); }} className="size-4 accent-primary" />انجام شد</label></div>
-        <textarea id="actions-daily-note" maxLength={10000} value={note} disabled={saving} onChange={(event) => { dirtyRef.current = true; setNote(event.target.value); }} placeholder="یادداشت‌های مربوط به این روز…" className="min-h-40 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm leading-6 text-foreground outline-none focus:border-primary disabled:opacity-60" dir="auto" />
+        <div className="flex min-h-9 items-center"><h3 className="text-sm font-semibold text-foreground">یادداشت</h3></div>
+        <div className="min-h-40 space-y-2 rounded-lg border border-border bg-background p-3" dir="auto">
+          {noteLines.map((line, index) => <div key={index} className="flex items-center gap-2">
+            <input type="checkbox" aria-label={`وضعیت یادداشت ${index + 1}`} checked={line.checked} disabled={saving} onChange={(event) => { dirtyRef.current = true; setNoteLines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, checked: event.target.checked } : item)); }} className="size-4 shrink-0 accent-primary" />
+            <input ref={(element) => { noteInputRefs.current[index] = element; }} aria-label={`متن یادداشت ${index + 1}`} value={line.text} disabled={saving} onChange={(event) => { dirtyRef.current = true; setNoteLines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, text: event.target.value } : item)); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); dirtyRef.current = true; setNoteLines((current) => { const next = [...current]; next.splice(index + 1, 0, { text: '', checked: false }); requestAnimationFrame(() => noteInputRefs.current[index + 1]?.focus()); return next; }); } }} placeholder={index === 0 ? 'یادداشت را بنویسید…' : ''} className="h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+          </div>)}
+        </div>
       </div>
       <div className={`${card} grid content-start gap-2`}>
-        <div className="flex min-h-9 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-foreground">اکسل گزارش روزانه</h3><div className="flex items-center gap-2"><button type="button" disabled={!dailyReportHeading} onClick={() => void copyText('excelHeading', dailyReportHeading)} aria-label="کپی عنوان اکسل گزارش روزانه" title="کپی عنوان اکسل گزارش روزانه" className="grid size-8 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-50">{copied === 'excelHeading' ? <Check size={15} /> : <Copy size={15} />}</button><label className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground"><input type="checkbox" checked={completed.excel} disabled={saving} onChange={(event) => { dirtyRef.current = true; setCompleted((current) => ({ ...current, excel: event.target.checked })); }} className="size-4 accent-primary" />انجام شد</label></div></div>
+        <div className="flex min-h-9 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-foreground">اکسل گزارش روزانه</h3><button type="button" disabled={!dailyReportHeading} onClick={() => void copyText('excelHeading', dailyReportHeading)} aria-label="کپی عنوان اکسل گزارش روزانه" title="کپی عنوان اکسل گزارش روزانه" className="grid size-8 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-50">{copied === 'excelHeading' ? <Check size={15} /> : <Copy size={15} />}</button></div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3 xl:col-span-4"><button type="button" disabled={!date || saving} onClick={() => void save()} className={button}>{saving ? <LoaderCircle size={15} className="animate-spin" /> : <Save size={15} />}{saving ? 'در حال ذخیره…' : 'ذخیره تغییرات روز'}</button></div>
     </div>    {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}

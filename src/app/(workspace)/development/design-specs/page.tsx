@@ -1,84 +1,140 @@
-'use client';
+﻿'use client';
 
-import { useEffect, useState } from 'react';
-import { Palette, Ruler, Table2, PanelsTopLeft, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Palette, Ruler, Table2, PanelsTopLeft, Sparkles, Search, Eye, EyeOff, Plus } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 
-type Measurements = { header: string; footer: string; sidebarCollapsed: string; sidebarExpanded: string; tableHead: string; tableRow: string; icon: string };
-const emptyMeasurements: Measurements = { header: '—', footer: '—', sidebarCollapsed: '—', sidebarExpanded: '—', tableHead: '—', tableRow: '—', icon: '—' };
-const colorTokens = ['primary', 'primary-hover', 'primary-soft', 'primary-foreground', 'background', 'surface', 'card', 'foreground', 'muted-foreground', 'border', 'sidebar', 'sidebar-foreground'] as const;
+type Measurement = { label: string; value: string };
+type MeasurementGroup = { title: string; rows: Measurement[] };
+const emptyGroups: MeasurementGroup[] = [];
+const colorTokens = ['primary', 'primary-hover', 'primary-soft', 'primary-foreground', 'background', 'surface', 'surface-elevated', 'surface-muted', 'surface-hover', 'card', 'card-foreground', 'foreground', 'muted-foreground', 'secondary', 'secondary-foreground', 'border', 'border-strong', 'input', 'ring', 'success', 'warning', 'danger', 'info', 'sidebar', 'sidebar-elevated', 'sidebar-foreground', 'sidebar-muted', 'sidebar-border', 'sidebar-active'] as const;
 
-function dimension(element: Element | null, axis: 'width' | 'height') {
-  if (!element) return '—';
-  return `${Math.round(element.getBoundingClientRect()[axis])} px`;
-}
-function box(element: Element | null) {
-  if (!element) return '—';
-  const rect = element.getBoundingClientRect();
-  return `${Math.round(rect.width)} × ${Math.round(rect.height)} px`;
+function readMeasurements(): MeasurementGroup[] {
+  const element = (selector: string) => document.querySelector<HTMLElement>(selector);
+  const rect = (target: HTMLElement | null | undefined) => target?.getBoundingClientRect();
+  const px = (value: number | undefined) => value === undefined ? '—' : `${Math.round(value)} px`;
+  const describe = (target: HTMLElement | null, label: string): Measurement => {
+    if (!target) return { label, value: 'در این نما در دسترس نیست' };
+    const box = target.getBoundingClientRect();
+    const style = getComputedStyle(target);
+    return { label, value: `${Math.round(box.width)} × ${Math.round(box.height)} px · فونت ${style.fontSize} / وزن ${style.fontWeight} · فاصلهٔ خط ${style.lineHeight} · گردی ${style.borderRadius} · رنگ ${style.color} · پس‌زمینه ${style.backgroundColor} · مرز ${style.borderColor}` };
+  };
+  const header = element('[data-app-top-header]');
+  const headerAction = element('#user-profile-header-btn') ?? element('[data-app-top-header] button');
+  const shell = element('.erp-app-shell') ?? document.documentElement;
+  const drawer = element('.erp-sidebar-drawer');
+  const toolbarButton = element('[data-spec-toolbar-button]');
+  const search = element('[data-spec-search]');
+  const field = element('[data-spec-field]');
+  const inventory = element('[data-spec-inventory]');
+  const systems = element('[data-spec-systems]');
+  const inventoryHead = inventory?.querySelector<HTMLElement>('thead tr');
+  const inventoryRow = inventory?.querySelector<HTMLElement>('tbody tr');
+  const systemsHead = systems?.querySelector<HTMLElement>('thead tr');
+  const systemsRow = systems?.querySelector<HTMLElement>('tbody tr');
+  const tableIcon = inventory?.querySelector<HTMLElement>('[data-spec-table-icon]');
+  const headerRect = rect(header);
+  const buttonRect = rect(headerAction);
+  const groups: MeasurementGroup[] = [
+    { title: 'قاب و سربرگ سراسری', rows: [
+      { label: 'ارتفاع هدر اصلی', value: px(headerRect?.height) },
+      { label: 'پس‌زمینه و مرز هدر', value: header ? `${getComputedStyle(header).backgroundColor} · ${getComputedStyle(header).borderBottomColor}` : '—' },
+      { label: 'دکمهٔ نمونهٔ واقعی هدر', value: buttonRect ? `${Math.round(buttonRect.width)} × ${Math.round(buttonRect.height)} px` : '—' },
+      describe(headerAction, 'کپسول حساب کاربری هدر · اندازه، قلم و گوشه‌ها'),
+      { label: 'ارتفاع پاورقی', value: px(rect(element('.erp-app-shell footer'))?.height) },
+      { label: 'عرض بخش جمع‌شدهٔ سایدبار', value: px(rect(drawer?.children.item(0) as HTMLElement | null)?.width) },
+      { label: 'عرض بخش بازشدهٔ سایدبار', value: px(rect(drawer?.children.item(1) as HTMLElement | null)?.width) },
+      describe(element('.sidebar-nav-item'), 'نمونهٔ قلم و ارتفاع گزینهٔ منو'),
+    ] },
+    { title: 'نوار ابزار و کپسول‌ها', rows: [
+      describe(toolbarButton, 'دکمهٔ آیکونی استاندارد نوار ابزار'),
+      { label: 'اندازهٔ خود آیکون ابزار', value: px(toolbarButton?.querySelector('svg')?.getBoundingClientRect().width) },
+      describe(search, 'کپسول جست‌وجوی نمونه'),
+      describe(element('[data-spec-count]'), 'کپسول شمارنده'),
+      { label: 'سبک هاور دکمه', value: toolbarButton ? `${getComputedStyle(toolbarButton).backgroundColor} · متن ${getComputedStyle(toolbarButton).color} · مرز ${getComputedStyle(toolbarButton).borderColor}` : 'روی نمونه بروید' },
+      { label: 'سبک فعال نمونه', value: element('[data-spec-active]') ? `${getComputedStyle(element('[data-spec-active]')!).backgroundColor} · متن ${getComputedStyle(element('[data-spec-active]')!).color}` : '—' },
+    ] },
+    { title: 'فیلدها و تایپوگرافی', rows: [
+      describe(field, 'فیلد ورودی استاندارد'),
+      describe(element('[data-spec-button]'), 'دکمهٔ اصلی'),
+      describe(element('[data-spec-body-text]'), 'متن بدنه'),
+      { label: 'قلم پیش‌فرض سامانه', value: getComputedStyle(document.body).fontFamily },
+      { label: 'اندازهٔ قلم متن بدنه', value: getComputedStyle(document.body).fontSize },
+      { label: 'جهت رابط کاربری', value: document.documentElement.dir || 'rtl' },
+    ] },
+    { title: 'جدول‌های مشترک', rows: [
+      { label: 'جدول نمونهٔ انبار · سرستون', value: px(rect(inventoryHead)?.height) },
+      { label: 'جدول نمونهٔ انبار · ردیف', value: px(rect(inventoryRow)?.height) },
+      { label: 'جدول نمونهٔ سامانه‌ها · سرستون', value: px(rect(systemsHead)?.height) },
+      { label: 'جدول نمونهٔ سامانه‌ها · ردیف', value: px(rect(systemsRow)?.height) },
+      { label: 'آیکون داخل سلول جدول', value: tableIcon ? `${Math.round(tableIcon.getBoundingClientRect().width)} × ${Math.round(tableIcon.getBoundingClientRect().height)} px · svg ${px(tableIcon.querySelector('svg')?.getBoundingClientRect().width)}` : '—' },
+      { label: 'قلم سرستون جدول', value: inventoryHead ? `${getComputedStyle(inventoryHead.querySelector('th')!).fontSize} · وزن ${getComputedStyle(inventoryHead.querySelector('th')!).fontWeight}` : '—' },
+      { label: 'قلم سلول جدول', value: inventoryRow ? `${getComputedStyle(inventoryRow.querySelector('td')!).fontSize} · وزن ${getComputedStyle(inventoryRow.querySelector('td')!).fontWeight}` : '—' },
+      { label: 'اسکرول جدول', value: element('[data-spec-table-scroll]') ? `${getComputedStyle(element('[data-spec-table-scroll]')!).overflowX} / ${getComputedStyle(element('[data-spec-table-scroll]')!).overflowY}` : '—' },
+    ] },
+  ];
+  return groups;
 }
 
 export default function DevelopmentDesignSpecsPage() {
   const { locale } = usePreferences();
-  const [measurements, setMeasurements] = useState(emptyMeasurements);
+  const [groups, setGroups] = useState(emptyGroups);
   const [colors, setColors] = useState<Array<{ name: string; value: string }>>([]);
+  const [previewActive, setPreviewActive] = useState(false);
   const t = (key: Parameters<typeof uiMessage>[1]) => uiMessage(locale, key);
+  const refresh = useCallback(() => {
+    setGroups(readMeasurements());
+    const root = document.querySelector('.erp-app-shell') ?? document.documentElement;
+    const style = getComputedStyle(root);
+    setColors(colorTokens.map((name) => ({ name: `--${name}`, value: style.getPropertyValue(`--${name}`).trim() || getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || '—' })));
+  }, []);
 
   useEffect(() => {
-    const refresh = () => {
-      const root = document.querySelector('.erp-app-shell') ?? document.documentElement;
-      const style = getComputedStyle(root);
-      const varValue = (name: string) => style.getPropertyValue(`--${name}`).trim() || getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || '—';
-      const drawer = document.querySelector('.erp-sidebar-drawer');
-      const columns = drawer?.children;
-      const table = document.querySelector('[data-design-spec-table]');
-      setMeasurements({
-        header: dimension(document.querySelector('[data-app-top-header]'), 'height'),
-        footer: dimension(document.querySelector('.erp-app-shell footer'), 'height'),
-        sidebarCollapsed: dimension(columns?.item(0) ?? null, 'width'),
-        sidebarExpanded: dimension(columns?.item(1) ?? null, 'width'),
-        tableHead: dimension(table?.querySelector('thead tr') ?? null, 'height'),
-        tableRow: dimension(table?.querySelector('tbody tr') ?? null, 'height'),
-        icon: box(table?.querySelector('[data-design-spec-icon]') ?? null),
-      });
-      setColors(colorTokens.map((name) => ({ name: `--${name}`, value: varValue(name) })));
-    };
     refresh();
     const observer = new ResizeObserver(refresh);
-    document.querySelectorAll('[data-app-top-header], .erp-app-shell footer, .erp-sidebar-drawer, [data-design-spec-table]').forEach((node) => observer.observe(node));
+    document.querySelectorAll('[data-app-top-header], .erp-app-shell footer, .erp-sidebar-drawer, [data-spec-inventory], [data-spec-systems], [data-spec-toolbar], [data-spec-controls]').forEach((node) => observer.observe(node));
     const themeObserver = new MutationObserver(refresh);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
     window.addEventListener('resize', refresh);
     return () => { observer.disconnect(); themeObserver.disconnect(); window.removeEventListener('resize', refresh); };
-  }, []);
-
-  const sections = [
-    { title: t('designSpecShell'), icon: PanelsTopLeft, rows: [[t('designSpecHeader'), measurements.header], [t('designSpecFooter'), measurements.footer], [t('designSpecSidebarCollapsed'), measurements.sidebarCollapsed], [t('designSpecSidebarExpanded'), measurements.sidebarExpanded]] },
-    { title: t('designSpecTables'), icon: Table2, rows: [[t('designSpecTableHeader'), measurements.tableHead], [t('designSpecTableRow'), measurements.tableRow], [t('designSpecIconSize'), measurements.icon]] },
-  ];
+  }, [refresh]);
+  useEffect(() => { refresh(); }, [previewActive, refresh]);
 
   return <main dir={getLocaleDirection(locale)} className="mx-auto max-w-6xl space-y-5">
     <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Ruler size={21}/></span>
       <div><h1 className="text-xl font-bold">{t('developmentDesignSpecsTitle')}</h1><p className="mt-1 text-sm text-muted-foreground">{t('developmentDesignSpecsDescription')}</p></div>
     </header>
-    <p className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"><Sparkles size={16} className="text-primary"/>{t('designSpecLive')}</p>
+    <p className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"><Sparkles size={16} className="text-primary"/>مقادیر از DOM و متغیرهای تم جاری خوانده می‌شوند؛ با تغییر اندازهٔ صفحه، تم یا حالت نمونه به‌روز می‌شوند. برای دیدن رنگ هاور، نشانگر را روی کنترل نمونه ببرید.</p>
     <div className="grid gap-4 lg:grid-cols-2">
-      {sections.map(({ title, icon: Icon, rows }) => <section key={title} className="rounded-2xl border border-border bg-card p-4">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Icon size={18} className="text-primary"/>{title}</h2>
-        <dl className="divide-y divide-border">{rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-sm"><dt className="text-muted-foreground">{label}</dt><dd dir="ltr" className="font-mono font-semibold text-foreground">{value}</dd></div>)}</dl>
+      {groups.map(({ title, rows }) => <section key={title} className="rounded-2xl border border-border bg-card p-4">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><PanelsTopLeft size={18} className="text-primary"/>{title}</h2>
+        <dl className="divide-y divide-border">{rows.map(({ label, value }) => <div key={label} className="flex items-start justify-between gap-3 py-2.5 text-sm"><dt className="text-muted-foreground">{label}</dt><dd dir="ltr" className="max-w-[65%] break-words text-end font-mono text-xs font-semibold text-foreground">{value}</dd></div>)}</dl>
       </section>)}
+      <section className="rounded-2xl border border-border bg-card p-4 lg:col-span-2" data-spec-controls onPointerEnter={refresh} onPointerLeave={refresh} onFocus={refresh}>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Ruler size={18} className="text-primary"/>نمونه‌های زندهٔ کنترل‌های مشترک</h2>
+        <div data-spec-toolbar className="rahcom-toolbar flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-3" dir="rtl">
+          <span data-spec-count className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-3 text-sm font-bold"><span className="size-2 rounded-full bg-primary"/>۱۲۴</span>
+          <button type="button" data-spec-toolbar-button className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary" onMouseEnter={refresh} onMouseLeave={refresh} onFocus={refresh} onBlur={refresh} title="دکمهٔ ابزار نمونه"><Plus size={18}/></button>
+          <label className="relative block w-full max-w-[15rem] rounded-full"><Search size={17} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-foreground"/><input data-spec-search type="search" readOnly value="" placeholder="جست‌وجو در سامانه‌ها" className="h-9 w-full rounded-full border border-border bg-background ps-9 pe-4 text-sm text-foreground outline-none focus:border-primary"/></label>
+          <input data-spec-field readOnly value="مقدار نمونه" className="h-9 w-44 rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/>
+          <button type="button" data-spec-button className="inline-flex h-9 items-center gap-2 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground"><Plus size={16}/>دکمهٔ اصلی</button>
+          <button type="button" data-spec-active aria-pressed={previewActive} onClick={() => { setPreviewActive((value) => !value); requestAnimationFrame(refresh); }} onMouseEnter={refresh} onMouseLeave={refresh} className={`grid size-9 place-items-center rounded-full border transition-colors ${previewActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary hover:text-primary'}`}>{previewActive ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
+          <span data-spec-body-text className="text-sm text-muted-foreground">متن نمونه با قلم بدنه</span>
+        </div>
+      </section>
       <section className="rounded-2xl border border-border bg-card p-4 lg:col-span-2">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Palette size={18} className="text-primary"/>{t('designSpecColors')}</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Palette size={18} className="text-primary"/>{t('designSpecColors')} · از تم فعال</h2>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{colors.map(({ name, value }) => <div key={name} className="flex min-w-0 items-center gap-3 rounded-xl border border-border p-3"><span aria-hidden="true" className="size-8 shrink-0 rounded-lg border border-border" style={{ backgroundColor: `var(${name})` }}/><div className="min-w-0"><div className="truncate text-xs text-muted-foreground">{name}</div><code dir="ltr" className="block truncate text-xs font-semibold">{value}</code></div></div>)}</div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 lg:col-span-2">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Table2 size={18} className="text-primary"/>{t('designSpecSampleTable')}</h2>
-        <div className="overflow-x-auto rounded-xl border border-border"><table data-design-spec-table className="rahcom-sticky-table rahcom-inventory-table w-full text-sm"><thead><tr><th>{t('designSpecRowNumber')}</th><th>{t('designSpecIconColumn')}</th><th>{t('designSpecExampleColumn')}</th></tr></thead><tbody><tr><td>۱</td><td><PackageMark/></td><td>{t('designSpecSampleRecord')}</td></tr></tbody></table></div>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Table2 size={18} className="text-primary"/>{t('designSpecTables')} · نمونه‌های نمایندهٔ جدول‌های مشترک و سامانه‌ها</h2>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <div className="overflow-x-auto rounded-xl border border-border" data-spec-table-scroll><table data-spec-inventory className="rahcom-sticky-table rahcom-inventory-table w-full text-sm"><thead className="bg-muted/50 text-xs"><tr><th className="p-2">ردیف</th><th className="p-2">آیکون</th><th className="p-2">ستون نمونه</th></tr></thead><tbody><tr><td className="p-2">۱</td><td className="p-2"><span data-spec-table-icon className="inline-grid size-7 place-items-center rounded-md bg-primary/10 text-primary"><Table2 size={16}/></span></td><td className="p-2">مقدار نمونهٔ انبار</td></tr></tbody></table></div>
+          <div className="overflow-x-auto rounded-xl border border-border"><table data-spec-systems className="rahcom-sticky-table rahcom-systems-table w-full min-w-max table-fixed border-separate border-spacing-0 text-sm"><thead className="bg-muted/50 text-xs"><tr><th className="p-2">ردیف</th><th className="p-2">کد</th><th className="p-2">نام</th><th className="p-2">شرح طولانی</th></tr></thead><tbody><tr><td className="p-2">۱</td><td className="p-2 font-mono">۰۶۲</td><td className="p-2">سامانه نمونه</td><td className="p-2">نمونه‌ای از دادهٔ چندخطی که ممکن است ارتفاع ردیف را افزایش دهد.</td></tr></tbody></table></div>
+        </div>
       </section>
     </div>
   </main>;
 }
-
-function PackageMark() { return <span className="inline-grid size-7 place-items-center rounded-md bg-primary/10 text-primary" aria-hidden="true"><Table2 data-design-spec-icon size={16}/></span>; }

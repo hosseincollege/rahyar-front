@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "افزونهٔ رهیار"
+  },
+  "extensionDescription": {
+    "message": "انتقال مأموریت رهیار به فرم CRM و خواندن محلی وضعیت SolarWinds برای بازبینی."
+  },
+  "popupTitle": {
+    "message": "وضعیت تجهیزات SolarWinds"
+  },
+  "popupDescription": {
+    "message": "فهرست‌ها از صفحهٔ باز SolarWinds خوانده می‌شوند؛ هیچ تغییری در آن سامانه انجام نمی‌شود."
+  },
+  "statusLists": {
+    "message": "فهرست وضعیت تجهیزات"
+  },
+  "refresh": {
+    "message": "بازخوانی فهرست"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "ابتدا صفحهٔ فهرست تجهیزات در solar.hiweb.ir را باز کنید."
+  },
+  "solarReloadNeeded": {
+    "message": "صفحهٔ SolarWinds را تازه‌سازی کنید تا افزونه بتواند فهرست قابل‌مشاهده را بخواند."
+  },
+  "noDevices": {
+    "message": "تجهیزی با این وضعیت در فهرست قابل‌مشاهده پیدا نشد."
+  },
+  "unnamedDevice": {
+    "message": "تجهیز بدون نام"
+  },
+  "solarNodeId": {
+    "message": "شناسهٔ SolarWinds"
+  },
+  "displayId": {
+    "message": "شناسهٔ نمایشی"
+  },
+  "selectedCount": {
+    "message": "$1 مورد انتخاب شده"
+  },
+  "stageSelection": {
+    "message": "نگه‌داری انتخاب برای مأموریت"
+  },
+  "clearSelection": {
+    "message": "پاک‌کردن انتخاب"
+  },
+  "stagedLocally": {
+    "message": "$1 مورد فقط در همین نشست مرورگر نگه داشته شد؛ هنوز به مأموریتی پیوند یا ارسال نشده است."
+  },
+  "connectionsTitle": {
+    "message": "اتصال تب‌ها"
+  },
+  "rahyarTab": {
+    "message": "تب رهیار"
+  },
+  "solarTab": {
+    "message": "تب سولارویندز"
+  },
+  "portalTab": {
+    "message": "تب پورتال"
+  },
+  "chooseOpenTab": {
+    "message": "یک تب باز را انتخاب کنید"
+  },
+  "refreshTabs": {
+    "message": "تازه‌سازی تب‌ها"
+  },
+  "connectTabs": {
+    "message": "اتصال هر سه تب"
+  },
+  "tabsConnected": {
+    "message": "هر سه تب برای این نشست به هم متصل شدند."
+  },
+  "tabsNotConnected": {
+    "message": "تب رهیار، سولارویندز و پورتال را انتخاب و سپس متصل کنید."
+  },
+  "tabsNeedReload": {
+    "message": "صفحه‌های رهیار، سولارویندز و پورتال را تازه‌سازی و دوباره تلاش کنید."
+  },
+  "invalidTabs": {
+    "message": "سه تب متفاوت از سامانه‌های درست انتخاب کنید."
+  }
+}

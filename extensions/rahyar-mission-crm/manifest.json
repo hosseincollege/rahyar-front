@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "version": "1.3.0",
+  "default_locale": "fa",
+  "description": "__MSG_extensionDescription__",
+  "homepage_url": "https://rahyar-erp.ir/",
+  "host_permissions": [
+    "https://rahyar-erp.ir/*",
+    "https://portal.hiweb.ir/*",
+    "https://solar.hiweb.ir/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "__MSG_extensionName__"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://rahyar-erp.ir/*",
+        "https://portal.hiweb.ir/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://solar.hiweb.ir/*"],
+      "js": ["solar-content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -10,8 +10,8 @@ export const OPTIONAL_MODULE_IDS = [] as const;
 let visibilityWriteQueue: Promise<void> = Promise.resolve();
 const visibilityLoadVersions = new Map<string, number>();
 
-export type NavigationModuleId = 'rahcom' | 'documents' | 'workflows' | 'settings' | 'development';
-export const NAVIGATION_MODULE_IDS: readonly NavigationModuleId[] = ['rahcom', 'documents', 'workflows', 'settings', 'development'];
+export type NavigationModuleId = 'rahcom' | 'documents' | 'settings' | 'development';
+export const NAVIGATION_MODULE_IDS: readonly NavigationModuleId[] = ['rahcom', 'documents', 'settings', 'development'];
 
 export type OptionalModuleId = (typeof OPTIONAL_MODULE_IDS)[number];
 

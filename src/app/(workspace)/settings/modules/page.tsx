@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Activity, BarChart3, Bell, Bot, BriefcaseBusiness, Building2, CalendarDays, Calculator, ClipboardList, Clock3, Database, Eye, FileText, GitBranch, History, LayoutDashboard, Layers, LifeBuoy, List, MapPinned, Megaphone, MessageSquare, Package, Save, Search, Settings, ShoppingCart, Sun, User, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
+import { Activity, BarChart3, Bell, Bot, BriefcaseBusiness, Building2, CalendarDays, Calculator, ClipboardList, Clock3, Database, Eye, FileText, History, LayoutDashboard, Layers, LifeBuoy, List, MapPinned, Megaphone, MessageSquare, Package, Save, Search, Settings, ShoppingCart, Sun, User, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { getLocaleDirection } from '@/lib/languages';
 import { uiMessage } from '@/lib/ui-messages';
@@ -13,7 +13,6 @@ import { SettingsPageToolbar } from '../components/settings-page-toolbar';
 const moduleTitles: Record<NavigationModuleId, Parameters<typeof uiMessage>[1]> = {
   rahcom: 'sidebarRahkam',
   documents: 'sidebarDocuments',
-  workflows: 'sidebarWorkflow',
   settings: 'sidebarSettings',
   development: 'sidebarDevelopment',
 };
@@ -30,8 +29,7 @@ const headerIcons: Record<HeaderControlId, LucideIcon> = {
 const navigationGroups: Array<{ title: UiMessage; items: Array<{ href: string; title: UiMessage }> }> = [
   { title: 'sidebarRahkam', items: [{ href: '/rahcom/map', title: 'rahcomMap' }, { href: '/rahcom/systems', title: 'rahcomSystemsList' }, { href: '/rahcom/daily-traffic', title: 'rahcomDailyTraffic' }, { href: '/rahcom/solar-daily', title: 'rahcomSolarDaily' }, { href: '/rahcom/tickets', title: 'rahcomTickets' }, { href: '/rahcom/aggregate', title: 'rahcomAggregateList' }, { href: '/rahcom/actions', title: 'rahcomActions' }] },
   { title: 'sidebarDocuments', items: [{ href: '/rahcom/bill-identifiers', title: 'rahcomBillIdentifiers' }, { href: '/rahcom/inventory', title: 'rahcomInventory' }, { href: '/rahcom/invoices', title: 'accountingInvoices' }, { href: '/rahcom/sites', title: 'rahcomSites' }, { href: '/documents/mission', title: 'sidebarMission' }] },
-  { title: 'sidebarWorkflow', items: [] },
-  { title: 'sidebarSettings', items: [{ href: '/settings/general', title: 'sidebarGeneral' }, { href: '/settings/company', title: 'settingsOrganizationWorkspace' }, { href: '/settings/modules', title: 'settingsDisplayManagement' }] },
+  { title: 'sidebarSettings', items: [{ href: '/settings/general', title: 'sidebarGeneral' }, { href: '/settings/company', title: 'settingsOrganizationWorkspace' }, { href: '/settings/modules', title: 'settingsDisplayManagement' }, { href: '/settings/workflow', title: 'sidebarWorkflow' }] },
   { title: 'sidebarDevelopment', items: [{ href: '/development/site-visits', title: 'developmentSiteVisits' }, { href: '/development/test-data', title: 'sidebarTestData' }, { href: '/development/design-specs', title: 'developmentDesignSpecs' }, { href: '/development/backups', title: 'developmentBackups' }] },
 ];
 
@@ -192,7 +190,6 @@ function navigationOptionIcon(href: string): LucideIcon {
 
 function navigationModuleIcon(id: NavigationModuleId): LucideIcon {
   if (id === 'rahcom') return MapPinned;
-  if (id === 'workflows') return GitBranch;
   if (id === 'settings') return Settings;
   return BriefcaseBusiness;
 }

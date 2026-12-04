@@ -132,6 +132,17 @@ table tbody > tr:nth-child(even) > td:not([colspan]) {
   line-height: 20px !important;
 }
 
+.rahcom-sticky-table.rahcom-mission-table[data-wrap-long-text="true"] tbody > tr > td:not([colspan]) {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  text-overflow: clip !important;
+  vertical-align: top;
+  white-space: normal !important;
+  line-height: 1.4 !important;
+}
+
 .rahcom-sticky-table.rahcom-inventory-table thead th {
   height: 38px;
   padding-block: 0 !important;

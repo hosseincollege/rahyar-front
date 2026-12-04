@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Rahyar 扩展程序"
+  },
+  "extensionDescription": {
+    "message": "将出差信息传入 CRM 供检查，并在本地读取 SolarWinds 状态。"
+  },
+  "popupTitle": {
+    "message": "SolarWinds 设备状态"
+  },
+  "popupDescription": {
+    "message": "从已打开的 SolarWinds 页面读取列表。扩展程序不会更改 SolarWinds。"
+  },
+  "statusLists": {
+    "message": "设备状态列表"
+  },
+  "refresh": {
+    "message": "刷新列表"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "请先打开 solar.hiweb.ir 上的设备列表页面。"
+  },
+  "solarReloadNeeded": {
+    "message": "请刷新 SolarWinds 页面，以便扩展程序读取可见列表。"
+  },
+  "noDevices": {
+    "message": "可见列表中没有此状态的设备。"
+  },
+  "unnamedDevice": {
+    "message": "未命名设备"
+  },
+  "solarNodeId": {
+    "message": "SolarWinds ID"
+  },
+  "displayId": {
+    "message": "显示 ID"
+  },
+  "selectedCount": {
+    "message": "已选择 $1 项"
+  },
+  "stageSelection": {
+    "message": "为出差保留所选设备"
+  },
+  "clearSelection": {
+    "message": "清除选择"
+  },
+  "stagedLocally": {
+    "message": "$1 项仅保存在当前浏览器会话中；尚未发送或关联到出差记录。"
+  },
+  "connectionsTitle": {
+    "message": "连接标签页"
+  },
+  "rahyarTab": {
+    "message": "Rahyar 标签页"
+  },
+  "solarTab": {
+    "message": "SolarWinds 标签页"
+  },
+  "portalTab": {
+    "message": "门户标签页"
+  },
+  "chooseOpenTab": {
+    "message": "选择已打开的标签页"
+  },
+  "refreshTabs": {
+    "message": "刷新标签页"
+  },
+  "connectTabs": {
+    "message": "连接三个标签页"
+  },
+  "tabsConnected": {
+    "message": "三个标签页已在本次会话中连接。"
+  },
+  "tabsNotConnected": {
+    "message": "选择 Rahyar、SolarWinds 和门户标签页，然后连接。"
+  },
+  "tabsNeedReload": {
+    "message": "重新加载 Rahyar、SolarWinds 和门户页面后重试。"
+  },
+  "invalidTabs": {
+    "message": "请从正确的系统中选择三个不同的标签页。"
+  }
+}

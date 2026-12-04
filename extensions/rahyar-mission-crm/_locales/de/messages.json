@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Rahyar-Erweiterung"
+  },
+  "extensionDescription": {
+    "message": "Überträgt Missionsfelder zur Prüfung an CRM und liest SolarWinds-Status lokal."
+  },
+  "popupTitle": {
+    "message": "SolarWinds-Gerätestatus"
+  },
+  "popupDescription": {
+    "message": "Die Listen werden von der geöffneten SolarWinds-Seite gelesen. SolarWinds wird nicht geändert."
+  },
+  "statusLists": {
+    "message": "Gerätestatuslisten"
+  },
+  "refresh": {
+    "message": "Liste aktualisieren"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Öffnen Sie zuerst eine Geräteliste auf solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "Laden Sie die SolarWinds-Seite neu, damit die sichtbare Liste gelesen werden kann."
+  },
+  "noDevices": {
+    "message": "In der sichtbaren Liste wurden keine Geräte mit diesem Status gefunden."
+  },
+  "unnamedDevice": {
+    "message": "Gerät ohne Namen"
+  },
+  "solarNodeId": {
+    "message": "SolarWinds-ID"
+  },
+  "displayId": {
+    "message": "Angezeigte ID"
+  },
+  "selectedCount": {
+    "message": "$1 ausgewählt"
+  },
+  "stageSelection": {
+    "message": "Auswahl für Mission merken"
+  },
+  "clearSelection": {
+    "message": "Auswahl löschen"
+  },
+  "stagedLocally": {
+    "message": "$1 Geräte bleiben nur in dieser Browsersitzung; sie wurden nicht gesendet oder einer Mission zugeordnet."
+  },
+  "connectionsTitle": {
+    "message": "Tabs verbinden"
+  },
+  "rahyarTab": {
+    "message": "Rahyar-Tab"
+  },
+  "solarTab": {
+    "message": "SolarWinds-Tab"
+  },
+  "portalTab": {
+    "message": "Portal-Tab"
+  },
+  "chooseOpenTab": {
+    "message": "Geöffneten Tab auswählen"
+  },
+  "refreshTabs": {
+    "message": "Tabs aktualisieren"
+  },
+  "connectTabs": {
+    "message": "Alle drei Tabs verbinden"
+  },
+  "tabsConnected": {
+    "message": "Die drei Tabs sind für diese Sitzung verbunden."
+  },
+  "tabsNotConnected": {
+    "message": "Wähle Rahyar-, SolarWinds- und Portal-Tab aus und verbinde sie."
+  },
+  "tabsNeedReload": {
+    "message": "Lade die Rahyar-, SolarWinds- und Portalseiten neu und versuche es erneut."
+  },
+  "invalidTabs": {
+    "message": "Wähle drei verschiedene Tabs der richtigen Systeme aus."
+  }
+}

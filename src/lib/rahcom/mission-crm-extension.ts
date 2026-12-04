@@ -1,0 +1,72 @@
+export type MissionCrmTransferPayload = {
+  handoffId: string;
+  requestType: string;
+  description: string;
+  user: string;
+  missionField: string;
+  startDate: string;
+  endDate: string;
+  originProvince: string;
+  originCity: string;
+  jobDescription: string;
+};
+
+export type MissionCrmTransferResult = {
+  status: 'filled' | 'no-form' | 'multiple-forms' | 'no-fields' | 'failed' | 'no-extension' | 'rejected' | 'existing-number' | 'pending-number' | 'tabs-not-connected';
+  filledFields?: string[];
+  unchangedFields?: string[];
+  skippedFields?: string[];
+  manualFields?: string[];
+};
+
+export type MissionCrmNumberCaptureResult =
+  | { status: 'captured'; missionNumber: string }
+  | { status: 'not-ready' | 'failed' | 'rejected' };
+
+const bridgeName = 'rahyar-mission-crm-extension';
+
+export function transferMissionToCrm(payload: MissionCrmTransferPayload): Promise<MissionCrmTransferResult> {
+  return new Promise((resolve) => {
+    const requestId = window.crypto.randomUUID();
+    const timeout = window.setTimeout(() => finish({ status: 'no-extension' }), 5000);
+
+    const receiveResult = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin
+        || event.data?.source !== bridgeName || event.data?.type !== 'TRANSFER_RESULT'
+        || event.data?.requestId !== requestId) return;
+      finish(event.data.result as MissionCrmTransferResult);
+    };
+
+    const finish = (result: MissionCrmTransferResult) => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('message', receiveResult);
+      resolve(result);
+    };
+
+    window.addEventListener('message', receiveResult);
+    window.postMessage({ source: bridgeName, type: 'TRANSFER_MISSION', requestId, payload }, window.location.origin);
+  });
+}
+
+export function captureMissionNumberFromCrm(handoffId: string): Promise<MissionCrmNumberCaptureResult> {
+  return new Promise((resolve) => {
+    const requestId = window.crypto.randomUUID();
+    const timeout = window.setTimeout(() => finish({ status: 'failed' }), 5000);
+
+    const receiveResult = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin
+        || event.data?.source !== bridgeName || event.data?.type !== 'CAPTURE_NUMBER_RESULT'
+        || event.data?.requestId !== requestId) return;
+      finish(event.data.result as MissionCrmNumberCaptureResult);
+    };
+
+    const finish = (result: MissionCrmNumberCaptureResult) => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('message', receiveResult);
+      resolve(result);
+    };
+
+    window.addEventListener('message', receiveResult);
+    window.postMessage({ source: bridgeName, type: 'CAPTURE_MISSION_NUMBER', requestId, handoffId }, window.location.origin);
+  });
+}

@@ -23,7 +23,6 @@ import {
   Files,
   ExternalLink,
   LogOut,
-  GitBranch,
   Settings,
   User,
 } from 'lucide-react';
@@ -85,15 +84,9 @@ const navigation: NavigationItem[] = [
       { titleKey: 'sidebarOrganizationStructure', href: '/settings/organization' },
       { titleKey: 'sidebarRolesPermissions', href: '/settings/roles' },
       { titleKey: 'sidebarUserAccounts', href: '/settings/accounts' },
-      { titleKey: 'sidebarProjectManagement', href: '/settings/projects' },
       { titleKey: 'settingsDisplayManagement', href: '/settings/modules' },
+      { titleKey: 'sidebarWorkflow', href: '/settings/workflow' },
     ],
-  },
-  {
-    id: 'workflows',
-    titleKey: 'sidebarWorkflow',
-    icon: GitBranch,
-    href: '/workflow',
   },
   {
     id: 'development',
@@ -104,6 +97,7 @@ const navigation: NavigationItem[] = [
       { titleKey: 'developmentSiteVisits', href: '/development/site-visits' },
       { titleKey: 'sidebarTestData', href: '/development/test-data' },
       { titleKey: 'developmentDesignSpecs', href: '/development/design-specs' },
+      { titleKey: 'developmentExtensions', href: '/development/extensions' },
       { titleKey: 'developmentBackups', href: '/development/backups' },
     ],
   },

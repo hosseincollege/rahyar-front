@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "إضافة رهیار"
+  },
+  "extensionDescription": {
+    "message": "تنقل حقول المهمة إلى CRM للمراجعة وتقرأ حالة SolarWinds محلياً."
+  },
+  "popupTitle": {
+    "message": "حالة معدات SolarWinds"
+  },
+  "popupDescription": {
+    "message": "تُقرأ القوائم من صفحة SolarWinds المفتوحة. لا تُجري الإضافة تغييرات فيها."
+  },
+  "statusLists": {
+    "message": "قوائم حالة المعدات"
+  },
+  "refresh": {
+    "message": "تحديث القائمة"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "افتح أولاً صفحة قائمة المعدات في solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "أعد تحميل صفحة SolarWinds ليتمكن الامتداد من قراءة القائمة الظاهرة."
+  },
+  "noDevices": {
+    "message": "لم يتم العثور على معدات بهذه الحالة في القائمة الظاهرة."
+  },
+  "unnamedDevice": {
+    "message": "معدات بلا اسم"
+  },
+  "solarNodeId": {
+    "message": "معرّف SolarWinds"
+  },
+  "displayId": {
+    "message": "المعرّف المعروض"
+  },
+  "selectedCount": {
+    "message": "$1 محدد"
+  },
+  "stageSelection": {
+    "message": "الاحتفاظ بالاختيار للمهمة"
+  },
+  "clearSelection": {
+    "message": "مسح الاختيار"
+  },
+  "stagedLocally": {
+    "message": "تم الاحتفاظ بـ $1 عناصر في جلسة المتصفح فقط؛ لم تُرسل ولم تُربط بمهمة."
+  },
+  "connectionsTitle": {
+    "message": "ربط علامات التبويب"
+  },
+  "rahyarTab": {
+    "message": "تبويب رهیار"
+  },
+  "solarTab": {
+    "message": "تبويب SolarWinds"
+  },
+  "portalTab": {
+    "message": "تبويب البوابة"
+  },
+  "chooseOpenTab": {
+    "message": "اختر تبويباً مفتوحاً"
+  },
+  "refreshTabs": {
+    "message": "تحديث التبويبات"
+  },
+  "connectTabs": {
+    "message": "ربط التبويبات الثلاثة"
+  },
+  "tabsConnected": {
+    "message": "تم ربط التبويبات الثلاثة لهذه الجلسة."
+  },
+  "tabsNotConnected": {
+    "message": "اختر تبويبات رهیار وSolarWinds والبوابة ثم اربطها."
+  },
+  "tabsNeedReload": {
+    "message": "أعد تحميل صفحات رهیار وSolarWinds والبوابة ثم حاول مجدداً."
+  },
+  "invalidTabs": {
+    "message": "اختر ثلاثة تبويبات مختلفة من الأنظمة الصحيحة."
+  }
+}

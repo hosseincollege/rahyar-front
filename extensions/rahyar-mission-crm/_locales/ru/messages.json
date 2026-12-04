@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Расширение Rahyar"
+  },
+  "extensionDescription": {
+    "message": "Передаёт поля командировки в CRM для проверки и локально читает состояние SolarWinds."
+  },
+  "popupTitle": {
+    "message": "Состояние оборудования SolarWinds"
+  },
+  "popupDescription": {
+    "message": "Списки читаются с открытой страницы SolarWinds. Расширение не изменяет SolarWinds."
+  },
+  "statusLists": {
+    "message": "Списки состояния оборудования"
+  },
+  "refresh": {
+    "message": "Обновить список"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Сначала откройте страницу со списком оборудования на solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "Обновите страницу SolarWinds, чтобы расширение прочитало видимый список."
+  },
+  "noDevices": {
+    "message": "В видимом списке нет оборудования с этим состоянием."
+  },
+  "unnamedDevice": {
+    "message": "Оборудование без имени"
+  },
+  "solarNodeId": {
+    "message": "ID SolarWinds"
+  },
+  "displayId": {
+    "message": "Отображаемый ID"
+  },
+  "selectedCount": {
+    "message": "Выбрано: $1"
+  },
+  "stageSelection": {
+    "message": "Сохранить выбор для командировки"
+  },
+  "clearSelection": {
+    "message": "Очистить выбор"
+  },
+  "stagedLocally": {
+    "message": "$1 элементов сохранены только в этой сессии браузера; они не отправлены и не связаны с командировкой."
+  },
+  "connectionsTitle": {
+    "message": "Связать вкладки"
+  },
+  "rahyarTab": {
+    "message": "Вкладка Rahyar"
+  },
+  "solarTab": {
+    "message": "Вкладка SolarWinds"
+  },
+  "portalTab": {
+    "message": "Вкладка портала"
+  },
+  "chooseOpenTab": {
+    "message": "Выберите открытую вкладку"
+  },
+  "refreshTabs": {
+    "message": "Обновить вкладки"
+  },
+  "connectTabs": {
+    "message": "Связать все три вкладки"
+  },
+  "tabsConnected": {
+    "message": "Все три вкладки связаны на время сеанса."
+  },
+  "tabsNotConnected": {
+    "message": "Выберите вкладки Rahyar, SolarWinds и портала и свяжите их."
+  },
+  "tabsNeedReload": {
+    "message": "Перезагрузите страницы Rahyar, SolarWinds и портала и повторите попытку."
+  },
+  "invalidTabs": {
+    "message": "Выберите три разные вкладки нужных систем."
+  }
+}

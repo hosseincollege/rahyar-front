@@ -177,7 +177,12 @@ export function RahcomHeaderDate({ loadMarkedDates, compact = false }: { loadMar
             const selected = selectedDate?.year === viewMonth.year && selectedDate.month === viewMonth.month && selectedDate.day === day;
             const marked = markedDayNumbers.has(day);
             const dayLabel = `${number.format(day)} ${monthLabel}`;
-            return <button key={day} type="button" role="gridcell" aria-label={dayLabel} aria-selected={selected} onClick={() => chooseDay(day)} style={{ borderStyle: 'solid', borderWidth: marked ? 2 : 0, borderRadius: marked ? '9999px' : '0', borderColor: marked ? 'var(--primary)' : 'transparent', color: marked ? 'var(--primary)' : undefined, backgroundColor: marked ? 'transparent' : undefined }} className={`grid aspect-square place-items-center text-sm font-semibold tabular-nums transition-colors ${marked ? 'rounded-full hover:bg-primary/5' : `rounded-none ${selected ? 'bg-primary text-primary-foreground hover:bg-primary' : 'text-foreground hover:bg-primary/10'}`}`}>{number.format(day)}</button>;
+            const dayStyle = selected
+              ? { borderStyle: 'solid', borderWidth: 0, borderRadius: '9999px', borderColor: 'transparent', color: '#000', backgroundColor: 'var(--primary)' }
+              : marked
+                ? { borderStyle: 'solid', borderWidth: 2, borderRadius: '9999px', borderColor: 'var(--primary)', backgroundColor: 'transparent' }
+                : undefined;
+            return <button key={day} type="button" role="gridcell" aria-label={dayLabel} aria-selected={selected} onClick={() => chooseDay(day)} style={dayStyle} className={`grid aspect-square place-items-center text-sm font-semibold tabular-nums transition-colors ${selected ? 'rounded-full text-black hover:bg-primary hover:text-black' : marked ? 'rounded-full text-foreground hover:bg-primary/5 hover:text-primary' : 'rounded-none text-foreground hover:bg-primary/10'}`}>{number.format(day)}</button>;
           })())}
       </div>
       </> : <>

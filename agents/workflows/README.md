@@ -1,8 +1,14 @@
-# Workflow engine
+# موتور گردش‌کار
 
-- The workflow module is generic at the engine layer; keep each business process in its own definition file. The first process is the Isfahan mission flow in `rahyar-back/src/documents/workflows/mission.workflow.ts`.
-- Mission stages are registration, mission-owner review, automatic numbering and administrator approval, accounting transfer reference, and payment completion. Return/reject actions end the request with an auditable event.
-- Workflow instances and events are organization- and province-scoped in the database. The API determines allowed actions and enforces the assignee; never rely on hidden buttons or client-supplied province alone.
-- Starting a workflow creates a new request and does not import old spreadsheet rows. Do not infer approval/payment state for historical missions.
-- Accounting transfer and payment are tracked as workflow actions and references. They do not issue an accounting voucher or move money; add such integrations only with an explicit accounting API contract.
-- The navigation module can be hidden through Settings > Display Management. Preserve the active organization/province scoping and the process-definition-per-file structure when adding another workflow.
+- موتور، API و صفحهٔ مدیریت باید برای همهٔ فرایندهای سامانه مشترک بمانند. عنوان عمومی ماژول «گردش‌کار» است؛ هیچ متن، فرم یا رفتار پیش‌فرض عمومی را به مأموریت گره نزن.
+- مدیریت فرایندها و اجرای گردش‌ها زیر تنظیمات و مسیر `/settings/workflow` قرار دارد؛ آیتم مستقل گردش‌کار در ناوبری حذف شده است. مسیر قدیمی `/workflow` فقط برای سازگاری به تنظیمات هدایت می‌شود و نباید داده یا تاریخچه‌ای را پاک کند.
+- چهار فرایند پایه در تنظیمات موجودند: تیکت‌ها، انبار، فاکتورها و مأموریت ۳۶۵. هر فرایند در فایل مستقل خودش در `rahyar-back/src/documents/workflows/` تعریف می‌شود. تعریف شامل کلید پایدار، عنوان و شرح، نقش‌های قابل‌تخصیص، فیلدهای فرم با برچسب و نوع، مراحل، مسئول هر مرحله و اقدام‌ها/قواعد انتقال است؛ سپس باید به فهرست `workflowProcesses` اضافه شود.
+- فرم ایجاد و نمایش، مراحل، اقدام‌ها، ویرایش فیلدها و ورودی یادداشت/مرجع باید از تعریف فرایند تولید شوند. از شرط‌هایی مثل `processKey === 'mission'` و کلیدهای اقدام اختصاصی در صفحهٔ عمومی استفاده نکن؛ اگر رفتار برای یک فرایند خاص لازم است، آن را در metadata تعریف فرایند بیان کن.
+- مجاز بودن اقدام، نقش انجام‌دهنده، استان و سازمان باید در سرور بررسی شود. پنهان‌کردن دکمه در مرورگر کنترل دسترسی نیست. تغییر مرحله و ثبت رویداد باید در یک تراکنش انجام شود و هم‌زمانی دو اقدام روی یک مرحله را رد کند.
+- رویدادها باید عامل، اقدام، مرحلهٔ قبل و بعد، زمان، یادداشت و مرجع‌های مرتبط را نگه دارند. برگشت/رد باید دلیل داشته باشد. شمارهٔ فرایند باید با شمارندهٔ اتمیک و در محدودهٔ سازمان، استان و فرایند تولید شود.
+- فرایندهای انبار، فاکتور و تیکت گردش مستقل موتور هستند؛ آن‌ها به‌طور خودکار موجودی، سند حسابداری یا رکورد تیکت را تغییر نمی‌دهند و به رکوردهای آن ماژول‌ها لینک حدسی نمی‌خورند. برای اتصال عملیاتی به رکورد تجاری، قرارداد شناسهٔ پایدار و عملیات تراکنشی همان ماژول باید جداگانه پیاده شود.
+- جریان مأموریت شامل ثبت، بررسی صاحب مأموریت، تأیید مدیر و شماره‌گذاری، ارجاع حسابداری، ثبت پرداخت و پایان است. این مرحله‌ها و داده‌های مأموریت فقط در تعریف همان فرایند قرار دارند.
+- ثبت حواله یا پرداخت در این موتور صرفاً ثبت اقدام و مرجع در گردش‌کار است؛ خودش سند حسابداری صادر نمی‌کند یا وجه منتقل نمی‌کند. اتصال مالی فقط با قرارداد API حسابداری مجاز است.
+- گردش‌کارها در پایگاه داده به سازمان و استان محدود هستند. فهرست، وضعیت و اقدام فقط باید داده‌های همان محدوده را برگردانند.
+- ایجاد گردش‌کار، درخواست تازه است و داده‌های قدیمی فایل اکسل را وارد یا وضعیت تاریخی را حدس نمی‌زند.
+- ناوبری ماژول ممکن است از تنظیمات نمایش پنهان شود. انتخاب استان، مجوزها و اسکوپ سازمانی را هنگام افزودن هر فرایند حفظ کن.

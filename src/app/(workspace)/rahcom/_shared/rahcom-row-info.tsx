@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { CarFront, Cctv, Check, ClipboardList, Copy, Images, Info, MapPin, MapPinned, Maximize2, Minimize2, Pencil, X, Zap } from 'lucide-react';
+import { CarFront, Cctv, Check, ClipboardList, Copy, Hash, Images, Info, MapPin, MapPinned, Maximize2, Minimize2, Pencil, Send, X, Zap } from 'lucide-react';
 import { hasRahcomCoordinates, iranProvinces, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { formatRahcomCoordinates } from '@/lib/api/rahcom/rahcom-api';
 import { rahcomLongOutageReasonLabel } from '@/lib/api/rahcom/solar-status';
@@ -16,6 +16,7 @@ import { RahcomMissionDetails } from '@/components/rahcom/mission-details';
 import type { RahcomMissionPopupField } from '@/components/rahcom/mission';
 import type { RahcomElectricityDetail } from '@/components/rahcom/electricity';
 import type { RahcomInfoField } from '@/components/rahcom/information';
+import type { MissionCrmNumberCaptureResult, MissionCrmTransferResult } from '@/lib/rahcom/mission-crm-extension';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 
@@ -23,7 +24,7 @@ export type { RahcomElectricityDetail } from '@/components/rahcom/electricity';
 export type { RahcomInfoField } from '@/components/rahcom/information';
 
 type PopupPosition = { top: number; left: number; maxWidth: number; maxHeight: number };
-type RowInfoPopup = { title: string; systemCode: string; fields: RahcomInfoField[]; position: PopupPosition; trigger: HTMLButtonElement; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onShowAttachments?: () => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; kind?: 'site' | 'mission' };
+type RowInfoPopup = { title: string; systemCode: string; fields: RahcomInfoField[]; position: PopupPosition; trigger: HTMLButtonElement; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onShowAttachments?: () => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; onTransferMission?: (handoffId: string) => Promise<MissionCrmTransferResult>; onCaptureMissionNumber?: (handoffId: string) => Promise<MissionCrmNumberCaptureResult>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; kind?: 'site' | 'mission' };
 
 function getWorkspaceMainBounds() {
   const workspaceMain = document.querySelector<HTMLElement>('[data-workspace-main]');
@@ -32,7 +33,7 @@ function getWorkspaceMainBounds() {
   return pageMain?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
 }
 
-export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trigger?: HTMLElement | null, point?: { x: number; y: number }, systemCode = '', system?: RahcomSystem | null, onEdit?: () => void, electricityDetails?: RahcomElectricityDetail[], previewBeforeCopy = false, kind?: 'site' | 'mission', editValue?: string, onSaveEdit?: (value: string) => void, onShowAttachments?: () => void, onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>) {
+export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trigger?: HTMLElement | null, point?: { x: number; y: number }, systemCode = '', system?: RahcomSystem | null, onEdit?: () => void, electricityDetails?: RahcomElectricityDetail[], previewBeforeCopy = false, kind?: 'site' | 'mission', editValue?: string, onSaveEdit?: (value: string) => void, onShowAttachments?: () => void, onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>, onTransferMission?: (handoffId: string) => Promise<MissionCrmTransferResult>, onCaptureMissionNumber?: (handoffId: string) => Promise<MissionCrmNumberCaptureResult>) {
   const resolvedCode = systemCode || fields.find((field) => /system\s*code|کد\s*(?:سامانه|ایستگاه)/i.test(field.label))?.value || '';
   const resolvedTitle = fields.find((field) => /system\s*name|systemname|نام\s*(?:سامانه|ایستگاه)|nome.*sistema|nom.*système|nombre.*sistema|назван.*систем|系统名称|システム名|اسم النظام/i.test(field.label) && field.value.trim())?.value || title;
   const systemFields = fields.filter((field) => field.value.trim() !== '' && field.value !== resolvedCode && field.value !== resolvedTitle && /axis|محور|استان|province|província|provincia|провинц|محافظة|المحافظ|ولاية|จังหวัด|省/i.test(field.label));
@@ -48,7 +49,7 @@ export function openRahcomRowInfo(title: string, fields: RahcomInfoField[], trig
   document.querySelector<HTMLButtonElement>('[data-rahcom-info-trigger][aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
   popupTrigger.setAttribute('data-rahcom-info-trigger', '');
   popupTrigger.setAttribute('aria-expanded', 'true');
-  window.dispatchEvent(new CustomEvent<RowInfoPopup>('rahyar:row-info-open', { detail: { title: resolvedTitle, systemCode: resolvedCode, fields: system ? systemFields : fields, system, onEdit, onSaveEdit, onShowAttachments, onSaveMission, editValue, electricityDetails, previewBeforeCopy, kind, position: { top, left, maxWidth, maxHeight }, trigger: popupTrigger } }));
+  window.dispatchEvent(new CustomEvent<RowInfoPopup>('rahyar:row-info-open', { detail: { title: resolvedTitle, systemCode: resolvedCode, fields: system ? systemFields : fields, system, onEdit, onSaveEdit, onShowAttachments, onSaveMission, onTransferMission, onCaptureMissionNumber, editValue, electricityDetails, previewBeforeCopy, kind, position: { top, left, maxWidth, maxHeight }, trigger: popupTrigger } }));
 }
 
 export function RahcomSiteIcon({ size = 17 }: { size?: number }) {
@@ -63,12 +64,12 @@ export function RahcomInfoHeader({ icon = 'info' }: { icon?: 'info' | 'tower' | 
   return <span role="img" aria-label={icon === 'warehouse' ? 'انبار' : icon === 'mission' ? 'ماموریت' : '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0631\u062f\u06cc\u0641'} className="inline-grid size-5 place-items-center text-muted-foreground">{icon === 'tower' ? <RahcomSiteIcon size={15} /> : icon === 'mission' ? <CarFront size={15} /> : icon === 'warehouse' ? <RahcomBoxIcon size={15} /> : icon === 'camera' ? <Cctv size={20} style={{ transform: 'scaleX(-1)' }} /> : <Info size={15} />}</span>;
 }
 
-export function RahcomRowInfo({ title, systemCode = '', fields, system, onEdit, onSaveEdit, onSaveMission, editValue, electricityDetails, previewBeforeCopy = false, icon = 'info', kind, matchToolbarSize = false }: { title: string; systemCode?: string; fields: RahcomInfoField[]; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; icon?: 'info' | 'tower' | 'mission' | 'warehouse' | 'camera'; kind?: 'site' | 'mission'; matchToolbarSize?: boolean }) {
+export function RahcomRowInfo({ title, systemCode = '', fields, system, onEdit, onSaveEdit, onSaveMission, onTransferMission, onCaptureMissionNumber, editValue, electricityDetails, previewBeforeCopy = false, icon = 'info', kind, matchToolbarSize = false }: { title: string; systemCode?: string; fields: RahcomInfoField[]; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => Promise<void> | void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; onTransferMission?: (handoffId: string) => Promise<MissionCrmTransferResult>; onCaptureMissionNumber?: (handoffId: string) => Promise<MissionCrmNumberCaptureResult>; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; icon?: 'info' | 'tower' | 'mission' | 'warehouse' | 'camera'; kind?: 'site' | 'mission'; matchToolbarSize?: boolean }) {
   const infoLabel = icon === 'mission' ? 'اطلاعات ماموریت' : '\u0627\u0637\u0644\u0627\u0639\u0627\u062a';
   const iconSize = icon === 'camera' ? 20 : matchToolbarSize ? 17 : 16;
   return <button type="button" aria-label={`${infoLabel} ${title}`} title={`${infoLabel} ${title}`} aria-haspopup="dialog" aria-expanded="false" onClick={(event) => {
       event.stopPropagation();
-      openRahcomRowInfo(title, fields, event.currentTarget, { x: event.clientX, y: event.clientY }, system?.systemCode || systemCode, system, onEdit, electricityDetails, previewBeforeCopy, kind, editValue, onSaveEdit, undefined, onSaveMission);
+      openRahcomRowInfo(title, fields, event.currentTarget, { x: event.clientX, y: event.clientY }, system?.systemCode || systemCode, system, onEdit, electricityDetails, previewBeforeCopy, kind, editValue, onSaveEdit, undefined, onSaveMission, onTransferMission, onCaptureMissionNumber);
     }} className={`inline-grid ${matchToolbarSize ? 'size-9' : 'size-7'} place-items-center rounded-full text-muted-foreground transition-colors hover:text-primary aria-expanded:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`} data-rahcom-info-trigger>{icon === 'tower' ? <RahcomSiteIcon size={iconSize} /> : icon === 'mission' ? <CarFront size={iconSize} /> : icon === 'warehouse' ? <RahcomBoxIcon size={iconSize} /> : icon === 'camera' ? <Cctv size={iconSize} style={{ transform: 'scaleX(-1)' }} /> : <Info size={iconSize} />}</button>;
 }
 
@@ -88,6 +89,12 @@ export function RahcomRowInfoHost() {
   const [missionDraft, setMissionDraft] = useState<RahcomMissionPopupField[]>([]);
   const [missionSaving, setMissionSaving] = useState(false);
   const [missionSaveError, setMissionSaveError] = useState('');
+  const [missionTransferBusy, setMissionTransferBusy] = useState(false);
+  const [missionTransferResult, setMissionTransferResult] = useState<MissionCrmTransferResult | null>(null);
+  const [missionHandoffId, setMissionHandoffId] = useState('');
+  const [missionNumberCaptureBusy, setMissionNumberCaptureBusy] = useState(false);
+  const [missionNumberCaptureStatus, setMissionNumberCaptureStatus] = useState<'ready' | 'conflict' | 'saved' | 'not-ready' | 'failed' | ''>('');
+  const [capturedMissionNumber, setCapturedMissionNumber] = useState('');
   const activeTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const openPopup = (event: Event) => {
@@ -105,6 +112,12 @@ export function RahcomRowInfoHost() {
       setMissionDraft(nextPopup.fields as RahcomMissionPopupField[]);
       setMissionSaving(false);
       setMissionSaveError('');
+      setMissionTransferBusy(false);
+      setMissionTransferResult(null);
+      setMissionHandoffId('');
+      setMissionNumberCaptureBusy(false);
+      setMissionNumberCaptureStatus('');
+      setCapturedMissionNumber('');
       flushSync(() => setPopup(nextPopup));
     };
     window.addEventListener('rahyar:row-info-open', openPopup);
@@ -150,10 +163,58 @@ export function RahcomRowInfoHost() {
       await popup.onSaveMission(missionDraft);
       setPopup((current) => current ? { ...current, fields: missionDraft } : current);
       setEditingMission(false);
+      if (missionNumberCaptureStatus === 'ready') setMissionNumberCaptureStatus('saved');
     } catch (error) {
       setMissionSaveError(error instanceof Error ? error.message : 'ذخیرهٔ مأموریت انجام نشد.');
     } finally {
       setMissionSaving(false);
+    }
+  };
+  const transferMission = async () => {
+    if (!popup.onTransferMission || missionTransferBusy) return;
+    const handoffId = window.crypto.randomUUID();
+    setMissionTransferBusy(true);
+    setMissionTransferResult(null);
+    setMissionNumberCaptureStatus('');
+    try {
+      const result = await popup.onTransferMission(handoffId);
+      setMissionTransferResult(result);
+      setMissionHandoffId(result.status === 'filled' || result.status === 'no-fields' ? handoffId : '');
+    } catch {
+      setMissionTransferResult({ status: 'failed' });
+    } finally {
+      setMissionTransferBusy(false);
+    }
+  };
+  const captureMissionNumber = async () => {
+    if (!popup.onCaptureMissionNumber || !missionHandoffId || missionNumberCaptureBusy) return;
+    setMissionNumberCaptureBusy(true);
+    setMissionNumberCaptureStatus('');
+    try {
+      const result = await popup.onCaptureMissionNumber(missionHandoffId);
+      if (result.status !== 'captured') {
+        setMissionNumberCaptureStatus(result.status === 'not-ready' ? 'not-ready' : 'failed');
+        return;
+      }
+      setCapturedMissionNumber(result.missionNumber);
+      const currentNumber = missionDraft.find((field) => field.key === 'missionNumber')?.value.trim() ?? '';
+      if (currentNumber && currentNumber !== '—' && currentNumber !== result.missionNumber) {
+        setMissionNumberCaptureStatus('conflict');
+        return;
+      }
+      setMissionDraft((current) => {
+        const hasNumberField = current.some((field) => field.key === 'missionNumber');
+        return hasNumberField
+          ? current.map((field) => field.key === 'missionNumber' ? { ...field, value: result.missionNumber } : field)
+          : [...current, { key: 'missionNumber', label: 'شماره', value: result.missionNumber }];
+      });
+      setMissionNumberCaptureStatus('ready');
+      setEditingMission(true);
+      setExpanded(true);
+    } catch {
+      setMissionNumberCaptureStatus('failed');
+    } finally {
+      setMissionNumberCaptureBusy(false);
     }
   };
   const electricityDetails = [
@@ -258,6 +319,8 @@ export function RahcomRowInfoHost() {
           <input id="rahcom-site-type-edit" autoFocus type="text" maxLength={40} value={siteTypeDraft} onChange={(event) => setSiteTypeDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); saveSiteType(); } if (event.key === 'Escape') setEditingSiteType(false); }} className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-primary" />
         </div>}
         <div className={`rahcom-popup-actions${expanded ? ' rahcom-popup-actions-expanded' : ''}`}>
+          {popup.kind === 'mission' && popup.onTransferMission && <button type="button" onClick={() => void transferMission()} disabled={missionTransferBusy} aria-label={uiMessage(locale, 'missionCrmTransfer')} title={uiMessage(locale, 'missionCrmTransfer')} className="disabled:opacity-50">{missionTransferBusy ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Send size={16} />}</button>}
+          {popup.kind === 'mission' && popup.onCaptureMissionNumber && missionHandoffId && <button type="button" onClick={() => void captureMissionNumber()} disabled={missionNumberCaptureBusy} aria-label={uiMessage(locale, 'missionCrmCaptureNumber')} title={uiMessage(locale, 'missionCrmCaptureNumber')} className="disabled:opacity-50">{missionNumberCaptureBusy ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Hash size={16} />}</button>}
           <button type="button" className="danger" onClick={close} aria-label="بستن" title="بستن"><X size={16} /></button>
           {popup.onShowAttachments && <button type="button" onClick={() => { popup.onShowAttachments?.(); close(); }} aria-label="نمایش تصاویر سند" title="نمایش تصاویر سند"><Images size={16} /></button>}
           {editingMission && popup.onSaveMission ? <>
@@ -283,6 +346,33 @@ export function RahcomRowInfoHost() {
           {popup.system && <button type="button" data-popup-action="history" aria-expanded={panel === 'history'} onClick={() => setPanel((current) => current === 'history' ? null : 'history')} aria-label="تاریخچه مراجعات" title="تاریخچه مراجعات"><ClipboardList size={16} /></button>}
           {popup.system && <button type="button" data-popup-action="expand" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} aria-label={expanded ? 'کوچک‌کردن پنجره' : 'نمایش جزئیات سامانه'} title={expanded ? 'کوچک‌کردن پنجره' : 'نمایش جزئیات سامانه'}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
         </div>
+        {missionTransferBusy && <p role="status" className="mt-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">{uiMessage(locale, 'missionCrmTransferWorking')}</p>}
+        {missionTransferResult && <div role="status" className="mt-2 space-y-1 rounded-lg border border-border bg-background px-3 py-2 text-xs leading-5 text-foreground">
+          <p>{uiMessage(locale, ({
+            filled: 'missionCrmTransferSuccess',
+            'no-form': 'missionCrmTransferNoForm',
+            'multiple-forms': 'missionCrmTransferMultipleForms',
+            'no-fields': 'missionCrmTransferNoFields',
+            'no-extension': 'missionCrmTransferNoExtension',
+            failed: 'missionCrmTransferFailed',
+            rejected: 'missionCrmTransferFailed',
+            'tabs-not-connected': 'missionCrmTabsNotConnected',
+            'existing-number': 'missionCrmNumberExists',
+            'pending-number': 'missionCrmNumberPending',
+          } as const)[missionTransferResult.status])}</p>
+          {missionTransferResult.manualFields?.length ? <p className="text-muted-foreground">{uiMessage(locale, 'missionCrmTransferManualFields')}</p> : null}
+        </div>}
+        {missionNumberCaptureBusy && <p role="status" className="mt-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">{uiMessage(locale, 'missionCrmTransferWorking')}</p>}
+        {missionNumberCaptureStatus && <div role="status" className="mt-2 space-y-1 rounded-lg border border-border bg-background px-3 py-2 text-xs leading-5 text-foreground">
+          <p>{uiMessage(locale, ({
+            ready: 'missionCrmNumberReady',
+            conflict: 'missionCrmNumberConflict',
+            saved: 'missionCrmNumberSaved',
+            'not-ready': 'missionCrmNumberNotReady',
+            failed: 'missionCrmTransferFailed',
+          } as const)[missionNumberCaptureStatus])}</p>
+          {capturedMissionNumber && <bdi dir="ltr" className="inline-block rounded bg-muted px-2 py-1 font-mono">{capturedMissionNumber}</bdi>}
+        </div>}
         {panel === 'electricity' && <RahcomElectricity details={electricityDetails} copiedKey={electricityCopiedKey} onCopy={copyElectricityDetail} />}
         {expanded && (popup.kind === 'mission'
           ? <RahcomMissionDetails fields={missionDraft} editing={editingMission} onChange={updateMissionDraft} error={missionSaveError} />

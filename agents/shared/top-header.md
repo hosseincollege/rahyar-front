@@ -15,8 +15,10 @@
 - The Form / Command / AI header control selects the workspace mode. Its accessible label and tooltip must identify the workspace mode and current option, never call the control “Quick mission entry.” On mobile, list the same three modes in the three-dot menu. Follow [workspace-modes.md](workspace-modes.md) for the full behavior contract.
 - Keep custom pointer-drag elasticity separate from native wheel/trackpad overscroll. A pointer handler only covers pointer drags; two-finger laptop trackpad gestures over the header must be allowed to bubble to the document so the browser can provide its normal elastic boundary response. Do not clip the document root or disable its overscroll to constrain an individual page; fix that page's overflow source within its shell.
 - Keep the field background and other header controls consistent with the active theme. Do not recolor the query text on hover.
+- The shared Rahcom date starts on today's Tehran-local Jalali date when Rahcom is first opened in a browser tab session. Keep a date the user selects while moving between Rahcom pages in that session; start a new tab session on today again.
 
 ## Current implementation reference
 
 - Header search: `src/components/layout/top-header.tsx`.
 - Header search and account capsule hover outlines: `src/app/globals.css`; account capsule and avatar sizing: `src/components/layout/top-header.tsx` (`#user-profile-header-btn`).
+- Shared Rahcom date state and per-session default: `src/app/(workspace)/rahcom/_shared/rahcom-date.ts`.

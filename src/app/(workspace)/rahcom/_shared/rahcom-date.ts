@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { jalaliDateToGregorian, todayJalaliDate } from '@/lib/api/rahcom/jalali-date';
 
 const storageKey = 'rahyar-rahcom-date';
+const sessionInitializationKey = 'rahyar-rahcom-date-session-initialized';
 const eventName = 'rahyar:rahcom-date-change';
 
 export function useRahcomDate() {
@@ -11,7 +12,12 @@ export function useRahcomDate() {
 
   useEffect(() => {
     let active = true;
-    const storedDate = window.localStorage.getItem(storageKey) || todayJalaliDate();
+    let storedDate = window.localStorage.getItem(storageKey) || todayJalaliDate();
+    if (!window.sessionStorage.getItem(sessionInitializationKey)) {
+      storedDate = todayJalaliDate();
+      window.localStorage.setItem(storageKey, storedDate);
+      window.sessionStorage.setItem(sessionInitializationKey, 'true');
+    }
     queueMicrotask(() => {
       if (active) setDateText(storedDate);
     });

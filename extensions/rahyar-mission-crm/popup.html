@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n="popupTitle"></title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 data-i18n="popupTitle"></h1>
+        <button id="refresh" type="button" class="icon-button" data-i18n-title="refresh" aria-label=""></button>
+      </header>
+      <p id="description" class="muted" data-i18n="popupDescription"></p>
+      <section class="connections" aria-labelledby="connectionsTitle">
+        <div class="section-heading">
+          <h2 id="connectionsTitle" data-i18n="connectionsTitle"></h2>
+          <button id="refreshTabs" type="button" class="secondary compact" data-i18n="refreshTabs"></button>
+        </div>
+        <label class="tab-picker"><span data-i18n="rahyarTab"></span><select id="rahyarTab" required></select></label>
+        <label class="tab-picker"><span data-i18n="solarTab"></span><select id="solarTab" required></select></label>
+        <label class="tab-picker"><span data-i18n="portalTab"></span><select id="portalTab" required></select></label>
+        <button id="connectTabs" type="button" class="primary connect-button" data-i18n="connectTabs"></button>
+        <p id="connectionStatus" class="connection-status" role="status" hidden></p>
+      </section>
+      <div id="message" role="status" class="message" hidden></div>
+      <nav class="tabs" data-i18n-aria-label="statusLists" aria-label="">
+        <button id="downTab" type="button" class="tab active" aria-pressed="true"></button>
+        <button id="unreachableTab" type="button" class="tab" aria-pressed="false"></button>
+      </nav>
+      <section id="deviceList" class="device-list" aria-live="polite"></section>
+      <footer>
+        <span id="selectionCount" class="muted"></span>
+        <button id="stageSelection" type="button" class="primary"></button>
+        <button id="clearSelection" type="button" class="secondary"></button>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

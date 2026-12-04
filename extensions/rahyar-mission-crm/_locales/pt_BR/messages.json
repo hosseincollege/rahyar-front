@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Extensão Rahyar"
+  },
+  "extensionDescription": {
+    "message": "Transfere campos da missão para revisão no CRM e lê localmente o status do SolarWinds."
+  },
+  "popupTitle": {
+    "message": "Status dos equipamentos SolarWinds"
+  },
+  "popupDescription": {
+    "message": "As listas são lidas da página aberta do SolarWinds. A extensão não altera o SolarWinds."
+  },
+  "statusLists": {
+    "message": "Listas de status dos equipamentos"
+  },
+  "refresh": {
+    "message": "Atualizar lista"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Abra primeiro uma página de lista de equipamentos em solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "Atualize a página do SolarWinds para que a extensão possa ler a lista visível."
+  },
+  "noDevices": {
+    "message": "Nenhum equipamento com este status foi encontrado na lista visível."
+  },
+  "unnamedDevice": {
+    "message": "Equipamento sem nome"
+  },
+  "solarNodeId": {
+    "message": "ID do SolarWinds"
+  },
+  "displayId": {
+    "message": "ID exibido"
+  },
+  "selectedCount": {
+    "message": "$1 selecionados"
+  },
+  "stageSelection": {
+    "message": "Manter seleção para a missão"
+  },
+  "clearSelection": {
+    "message": "Limpar seleção"
+  },
+  "stagedLocally": {
+    "message": "$1 itens permanecem apenas nesta sessão do navegador; não foram enviados nem vinculados a uma missão."
+  },
+  "connectionsTitle": {
+    "message": "Conectar guias"
+  },
+  "rahyarTab": {
+    "message": "Guia do Rahyar"
+  },
+  "solarTab": {
+    "message": "Guia do SolarWinds"
+  },
+  "portalTab": {
+    "message": "Guia do portal"
+  },
+  "chooseOpenTab": {
+    "message": "Escolha uma guia aberta"
+  },
+  "refreshTabs": {
+    "message": "Atualizar guias"
+  },
+  "connectTabs": {
+    "message": "Conectar as três guias"
+  },
+  "tabsConnected": {
+    "message": "As três guias estão conectadas nesta sessão."
+  },
+  "tabsNotConnected": {
+    "message": "Selecione as guias do Rahyar, SolarWinds e portal e conecte-as."
+  },
+  "tabsNeedReload": {
+    "message": "Recarregue as páginas do Rahyar, SolarWinds e portal e tente novamente."
+  },
+  "invalidTabs": {
+    "message": "Escolha três guias diferentes dos sistemas corretos."
+  }
+}

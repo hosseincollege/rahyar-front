@@ -39,6 +39,58 @@ function Get-FrontendListenerIds {
     )
 }
 
+function Remove-OldFrontendBackups {
+    $rollbackPrefix = ConvertFrom-Json '"\u0646\u0633\u062e\u0647-\u0628\u0627\u0632\u06af\u0634\u062a-\u0641\u0631\u0627\u0646\u062a__"'
+    $retained = @(
+        Get-ChildItem -LiteralPath $BackupRoot -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name.StartsWith($rollbackPrefix, [StringComparison]::Ordinal) } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 3
+    )
+    $retainedPaths = @($retained | ForEach-Object { [IO.Path]::GetFullPath($_.FullName) })
+    $backupRootPath = [IO.Path]::GetFullPath($BackupRoot)
+    foreach ($candidate in (Get-ChildItem -LiteralPath $BackupRoot -Force -ErrorAction SilentlyContinue)) {
+        $candidatePath = [IO.Path]::GetFullPath($candidate.FullName)
+        if ($retainedPaths -notcontains $candidatePath) {
+            if (-not $candidatePath.StartsWith($backupRootPath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Refusing to prune a path outside the frontend backup root: $candidatePath"
+            }
+            if (($candidate.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing to prune a reparse point in the frontend backup root: $candidatePath"
+            }
+            $extendedPath = '\\?\' + $candidatePath
+            if ($candidate.PSIsContainer) {
+                # Standalone builds may include top-level package junctions in node_modules.
+                # Enumerate only that shallow directory; recursive PowerShell traversal can fail on long Next route-cache paths.
+                $nodeModulesPath = Join-Path $candidatePath 'node_modules'
+                $nestedLinks = @()
+                if (Test-Path -LiteralPath $nodeModulesPath -PathType Container) {
+                    $nestedLinks = @(
+                        Get-ChildItem -LiteralPath $nodeModulesPath -Force -ErrorAction Stop |
+                            Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 } |
+                        Sort-Object { $_.FullName.Length } -Descending
+                    )
+                }
+                foreach ($link in $nestedLinks) {
+                    $linkPath = [IO.Path]::GetFullPath($link.FullName)
+                    if (-not $linkPath.StartsWith($candidatePath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                        throw "Refusing to remove a reparse point outside the retired frontend backup: $linkPath"
+                    }
+                    $extendedLinkPath = '\\?\' + $linkPath
+                    if ($link.PSIsContainer) {
+                        [IO.Directory]::Delete($extendedLinkPath, $false)
+                    } else {
+                        [IO.File]::Delete($extendedLinkPath)
+                    }
+                }
+                [IO.Directory]::Delete($extendedPath, $true)
+            } else {
+                [IO.File]::Delete($extendedPath)
+            }
+        }
+    }
+}
+
 function Stop-RahyarFrontend {
     foreach ($processId in (Get-FrontendListenerIds)) {
         $processInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $processId"
@@ -88,6 +140,9 @@ try {
         throw 'Frontend dependencies are missing; install the existing project dependencies before publishing.'
     }
 
+    & (Join-Path $PSScriptRoot 'package-mission-extension.ps1')
+    if (-not $?) { throw 'Could not package the Rahyar Chrome mission extension.' }
+
     Push-Location $FrontRoot
     try {
         $env:RAHYAR_SERVER_BUILD_DIR = $StagingName
@@ -124,7 +179,7 @@ try {
         throw 'The staged build is incomplete; the route manifest or build ID is missing.'
     }
     $routeNames = @((Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).PSObject.Properties.Name)
-    foreach ($routeSuffix in @('development/site-visits/page', 'development/design-specs/page', 'development/backups/page')) {
+    foreach ($routeSuffix in @('development/site-visits/page', 'development/design-specs/page', 'development/backups/page', 'development/extensions/page')) {
         if (-not ($routeNames | Where-Object { $_.EndsWith($routeSuffix, [StringComparison]::OrdinalIgnoreCase) })) {
             throw "The staged build is missing the required Development route: $routeSuffix"
         }
@@ -142,6 +197,11 @@ try {
     $InstalledNewBuild = $true
 
     Start-RahyarFrontend
+    try {
+        Remove-OldFrontendBackups
+    } catch {
+        Write-Warning "Could not prune old frontend release backups: $($_.Exception.Message)"
+    }
     [pscustomobject]@{
         PublishedBuild = (Get-Content -LiteralPath (Join-Path $ActiveBuild 'BUILD_ID') -Raw).Trim()
         RollbackBuild = $BackupBuild

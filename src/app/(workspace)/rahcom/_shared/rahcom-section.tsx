@@ -168,17 +168,17 @@ function MapSystemsCapsule({ systemsCount, details, locale }: { systemsCount: nu
   }, [open, details.length]);
 
   const content = <span className="inline-flex h-full shrink-0 items-center overflow-hidden rounded-full border border-border bg-background text-sm text-foreground">
-    <span className="inline-flex h-full items-center gap-1.5 px-3"><RahcomLocationIcon size={16} style={{ color: 'var(--primary)' }} /><strong className="font-bold tabular-nums">{new Intl.NumberFormat(locale).format(systemsCount)}</strong></span>
-    {details.length > 0 && <span className="inline-flex h-full items-center border-s border-amber-500/40 bg-amber-500/10 px-2 text-amber-600"><strong className="tabular-nums">+{new Intl.NumberFormat(locale).format(details.length)}</strong></span>}
+    <span className="inline-flex h-full items-center gap-1.5 px-3"><RahcomLocationIcon size={16} style={{ color: 'var(--primary)' }} /><strong className="font-bold tabular-nums">{systemsCount}</strong></span>
+    {details.length > 0 && <span className="inline-flex h-full items-center border-s border-amber-500/40 bg-amber-500/10 px-2 text-amber-600"><strong className="tabular-nums">+{details.length}</strong></span>}
   </span>;
 
   return <>
-    {details.length > 0 ? <button ref={triggerRef} type="button" aria-expanded={open} aria-haspopup="dialog" aria-label={`${new Intl.NumberFormat(locale).format(systemsCount)} ${uiMessage(locale, 'rahcomSystemsOnMap')}، ${new Intl.NumberFormat(locale).format(details.length)} ${uiMessage(locale, 'rahcomMapUnlocatedCount')}`} title={title} onClick={() => setOpen((value) => !value)} className="inline-flex h-9 shrink-0 items-center rounded-full text-start transition-colors hover:border-amber-500/70">{content}</button> : <span role="status" aria-label={`${new Intl.NumberFormat(locale).format(systemsCount)} ${uiMessage(locale, 'rahcomSystemsOnMap')}`} title={uiMessage(locale, 'rahcomSystemsOnMap')} className="inline-flex h-9 shrink-0 items-center">{content}</span>}
+    {details.length > 0 ? <button ref={triggerRef} type="button" aria-expanded={open} aria-haspopup="dialog" aria-label={`${systemsCount} ${uiMessage(locale, 'rahcomSystemsOnMap')}، ${details.length} ${uiMessage(locale, 'rahcomMapUnlocatedCount')}`} title={title} onClick={() => setOpen((value) => !value)} className="inline-flex h-9 shrink-0 items-center rounded-full text-start transition-colors hover:border-amber-500/70">{content}</button> : <span role="status" aria-label={`${systemsCount} ${uiMessage(locale, 'rahcomSystemsOnMap')}`} title={uiMessage(locale, 'rahcomSystemsOnMap')} className="inline-flex h-9 shrink-0 items-center">{content}</span>}
     {open && position && typeof document !== 'undefined' && createPortal(<div ref={panelRef} role="dialog" aria-label={title} dir="auto" className="fixed z-[10000] max-h-[min(70vh,28rem)] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-500/40 p-3 text-sm text-foreground shadow-xl" style={{ top: position.top, left: position.left, backgroundColor: 'var(--card, #20262d)', opacity: 1, backdropFilter: 'none', WebkitBackdropFilter: 'none' }}>
       <p className="font-semibold text-amber-600">{title}</p>
-      <p className="mt-2 text-xs text-muted-foreground">{new Intl.NumberFormat(locale).format(systemsCount)} {uiMessage(locale, 'rahcomSystemsOnMap')}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{new Intl.NumberFormat(locale).format(details.length)} {uiMessage(locale, 'rahcomMapUnlocatedCount')}</p>
-      <ul className="mt-2 space-y-2">{details.map((item) => <li key={`${item.code}:${item.reason}`} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><code dir="ltr" className="font-mono">{item.code}</code><span className="text-xs text-muted-foreground">{uiMessage(locale, item.reason === 'unregistered' ? 'rahcomMapSystemNotRegistered' : 'rahcomMapCoordinatesMissing')}</span></li>)}</ul>
+      <p className="mt-2 text-xs text-muted-foreground">{systemsCount} {uiMessage(locale, 'rahcomSystemsOnMap')}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{details.length} {uiMessage(locale, 'rahcomMapUnlocatedCount')}</p>
+      <ul className="mt-2 space-y-2">{details.map((item) => <li key={`${item.code}:${item.reason}`} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><code dir="ltr" className="font-mono">{item.code.replace(/[\u06f0-\u06f9\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) >= 0x06f0 ? digit.charCodeAt(0) - 0x06f0 : digit.charCodeAt(0) - 0x0660))}</code><span className="text-xs text-muted-foreground">{uiMessage(locale, item.reason === 'unregistered' ? 'rahcomMapSystemNotRegistered' : 'rahcomMapCoordinatesMissing')}</span></li>)}</ul>
     </div>, document.body)}
   </>;
 }
@@ -464,7 +464,7 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
           </div>}
         </div>
         {section === 'map' && <div className="contents">
-          {province === 'isfahan' && <button type="button" aria-pressed={focusProvince} aria-label={uiMessage(locale, 'rahcomFocusProvince')} title={uiMessage(locale, 'rahcomFocusProvince')} onClick={() => {
+          {province !== 'all' && <button type="button" aria-pressed={focusProvince} aria-label={uiMessage(locale, 'rahcomFocusProvince')} title={uiMessage(locale, 'rahcomFocusProvince')} onClick={() => {
               const enabled = !focusProvince;
               setFocusProvince(enabled);
               window.localStorage.setItem('rahyar-rahcom-focus-province', String(enabled));

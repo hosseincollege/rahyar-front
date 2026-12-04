@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Extensión Rahyar"
+  },
+  "extensionDescription": {
+    "message": "Transfiere campos de misión a CRM para revisarlos y lee localmente el estado de SolarWinds."
+  },
+  "popupTitle": {
+    "message": "Estado de equipos de SolarWinds"
+  },
+  "popupDescription": {
+    "message": "Las listas se leen de la página abierta de SolarWinds. La extensión no modifica SolarWinds."
+  },
+  "statusLists": {
+    "message": "Listas de estado de equipos"
+  },
+  "refresh": {
+    "message": "Actualizar lista"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Abre primero una página con la lista de equipos en solar.hiweb.ir."
+  },
+  "solarReloadNeeded": {
+    "message": "Actualiza la página de SolarWinds para que la extensión pueda leer la lista visible."
+  },
+  "noDevices": {
+    "message": "No se encontraron equipos con este estado en la lista visible."
+  },
+  "unnamedDevice": {
+    "message": "Equipo sin nombre"
+  },
+  "solarNodeId": {
+    "message": "ID de SolarWinds"
+  },
+  "displayId": {
+    "message": "ID mostrado"
+  },
+  "selectedCount": {
+    "message": "$1 seleccionados"
+  },
+  "stageSelection": {
+    "message": "Guardar selección para la misión"
+  },
+  "clearSelection": {
+    "message": "Borrar selección"
+  },
+  "stagedLocally": {
+    "message": "$1 elementos se conservan solo en esta sesión del navegador; no se han enviado ni asociado a una misión."
+  },
+  "connectionsTitle": {
+    "message": "Conectar pestañas"
+  },
+  "rahyarTab": {
+    "message": "Pestaña de Rahyar"
+  },
+  "solarTab": {
+    "message": "Pestaña de SolarWinds"
+  },
+  "portalTab": {
+    "message": "Pestaña del portal"
+  },
+  "chooseOpenTab": {
+    "message": "Elige una pestaña abierta"
+  },
+  "refreshTabs": {
+    "message": "Actualizar pestañas"
+  },
+  "connectTabs": {
+    "message": "Conectar las tres pestañas"
+  },
+  "tabsConnected": {
+    "message": "Las tres pestañas están conectadas durante esta sesión."
+  },
+  "tabsNotConnected": {
+    "message": "Selecciona las pestañas de Rahyar, SolarWinds y el portal, y conéctalas."
+  },
+  "tabsNeedReload": {
+    "message": "Recarga las páginas de Rahyar, SolarWinds y el portal e inténtalo de nuevo."
+  },
+  "invalidTabs": {
+    "message": "Elige tres pestañas distintas de los sistemas correctos."
+  }
+}

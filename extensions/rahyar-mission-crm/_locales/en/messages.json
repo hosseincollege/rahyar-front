@@ -1,0 +1,89 @@
+{
+  "extensionName": {
+    "message": "Rahyar Extension"
+  },
+  "extensionDescription": {
+    "message": "Transfers Rahyar mission fields to CRM for review and reads SolarWinds status locally."
+  },
+  "popupTitle": {
+    "message": "SolarWinds equipment status"
+  },
+  "popupDescription": {
+    "message": "Lists are read from the open SolarWinds page. The extension does not change SolarWinds."
+  },
+  "statusLists": {
+    "message": "Equipment status lists"
+  },
+  "refresh": {
+    "message": "Refresh list"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "unreachable": {
+    "message": "Unreachable"
+  },
+  "noSolarTab": {
+    "message": "Open an equipment list page on solar.hiweb.ir first."
+  },
+  "solarReloadNeeded": {
+    "message": "Reload the SolarWinds page so the extension can read its visible list."
+  },
+  "noDevices": {
+    "message": "No equipment with this status was found in the visible list."
+  },
+  "unnamedDevice": {
+    "message": "Unnamed equipment"
+  },
+  "solarNodeId": {
+    "message": "SolarWinds ID"
+  },
+  "displayId": {
+    "message": "Displayed ID"
+  },
+  "selectedCount": {
+    "message": "$1 selected"
+  },
+  "stageSelection": {
+    "message": "Keep selection for mission"
+  },
+  "clearSelection": {
+    "message": "Clear selection"
+  },
+  "stagedLocally": {
+    "message": "$1 items are kept only in this browser session; they have not been sent or linked to a mission."
+  },
+  "connectionsTitle": {
+    "message": "Connect tabs"
+  },
+  "rahyarTab": {
+    "message": "Rahyar tab"
+  },
+  "solarTab": {
+    "message": "SolarWinds tab"
+  },
+  "portalTab": {
+    "message": "Portal tab"
+  },
+  "chooseOpenTab": {
+    "message": "Choose an open tab"
+  },
+  "refreshTabs": {
+    "message": "Refresh tabs"
+  },
+  "connectTabs": {
+    "message": "Connect all three tabs"
+  },
+  "tabsConnected": {
+    "message": "All three tabs are connected for this session."
+  },
+  "tabsNotConnected": {
+    "message": "Select the Rahyar, SolarWinds, and Portal tabs, then connect them."
+  },
+  "tabsNeedReload": {
+    "message": "Reload the Rahyar, SolarWinds, and Portal pages, then try again."
+  },
+  "invalidTabs": {
+    "message": "Choose three different tabs from the correct systems."
+  }
+}

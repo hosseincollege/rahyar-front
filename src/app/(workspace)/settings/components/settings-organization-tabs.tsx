@@ -11,7 +11,6 @@ const tabs: Array<{ href: string; label: UiMessage }> = [
   { href: '/settings/organization', label: 'sidebarOrganizationStructure' },
   { href: '/settings/roles', label: 'sidebarRolesPermissions' },
   { href: '/settings/accounts', label: 'sidebarUserAccounts' },
-  { href: '/settings/projects', label: 'sidebarProjectManagement' },
 ];
 
 export function SettingsOrganizationTabs() {
