@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomTagIcon, RahcomToolbar } from '@/components/rahcom/toolbar';
-import { animateRahcomTableChange } from '@/components/rahcom/table';
+import { RahcomTagIcon, RahcomToolbar } from '@/components/windows/toolbar';
+import { animateRahcomTableChange } from '@/components/windows/table';
 import { DataTable } from '@/components/ui/data-table';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

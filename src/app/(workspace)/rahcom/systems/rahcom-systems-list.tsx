@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomCompareIcon, RahcomLocationIcon, RahcomToolbar } from '@/components/rahcom/toolbar';
-import { RahcomTableCount, RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomCompareIcon, RahcomLocationIcon, RahcomToolbar } from '@/components/windows/toolbar';
+import { RahcomTableCount, RahcomTableFrame } from '@/components/windows/table';
 import { DataTable } from '@/components/ui/data-table';
 
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -16,7 +16,7 @@ import { isRahcomIncidentValue, normalizeRahcomSystemCode, rahcomLongOutageReaso
 import { uiMessage } from '@/lib/ui-messages';
 import { RahcomInfoHeader, RahcomRowInfo, type RahcomElectricityDetail } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { normalizeRahcomSystemSearchText } from '@/lib/rahcom-system-search';
-import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
+import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
 import { RahcomHeaderDate } from '@/app/(workspace)/rahcom/_shared/rahcom-header-date';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 

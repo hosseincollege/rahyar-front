@@ -3,11 +3,11 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
-        "dev": "start http://localhost:3015 && next dev --webpack -p 3015",
-        "build": "next build",
-        "build:server": "node scripts/next-server.mjs build",
+        "dev": "start http://localhost:3015 && node scripts/next-local.mjs dev --webpack -p 3015",
+        "build": "node scripts/next-local.mjs build",
+        "build:server": "node scripts/next-server.mjs build --webpack",
         "publish:server": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/publish-server.ps1",
-        "start": "next start -p 3015",
+        "start": "node scripts/next-local.mjs start -p 3015",
         "start:server": "node scripts/next-server.mjs start -p 3115 -H 127.0.0.1",
         "lint": "eslint"
     },

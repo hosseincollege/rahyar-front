@@ -12,7 +12,7 @@
 - Keep the approved columns, labels, order, row density, and popup layout unchanged unless explicitly requested.
 - Use the Rahcom sidebar's CCTV icon for the Systems information column header and each row's information action; keep the accessible label describing the information action.
 
-Implementation: `src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx`, shared viewport in `src/components/rahcom/table.tsx`, and styles in `src/app/globals.css`.
+Implementation: `src/app/(workspace)/rahcom/systems/rahcom-systems-list.tsx`, shared viewport in `src/components/windows/table.tsx`, and styles in `src/app/globals.css`.
 
 ## Mobile layout and overscroll incident (2026-12-01)
 

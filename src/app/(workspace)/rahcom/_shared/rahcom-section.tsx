@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomLocationIcon, RahcomTagIcon, RahcomToolbar, RahcomToolbarOption, RahcomWrapTextButton } from '@/components/rahcom/toolbar';
-import { animateRahcomTableChange } from '@/components/rahcom/table';
+import { RahcomLocationIcon, RahcomTagIcon, RahcomToolbar, RahcomToolbarOption, RahcomWrapTextButton } from '@/components/windows/toolbar';
+import { animateRahcomTableChange } from '@/components/windows/table';
 import { CircleOff, ClipboardList, Combine, Copy, Download, Layers, LocateFixed, Plus, Route, Scan, Search, SquaresIntersect, Sun, Ticket, Trash2, Upload, X } from 'lucide-react';
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -262,6 +262,8 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
   const renderedMapFilterSource = useDeferredValue(mapFilterSource);
   const renderedMapSourceFilterActive = useDeferredValue(mapSourceFilterActive);
   const [solarSnapshotAvailable, setSolarSnapshotAvailable] = useState<boolean | null>(null);
+  const [showSolarSnapshotNotice, setShowSolarSnapshotNotice] = useState(false);
+  const solarSnapshotNoticeTimer = useRef<number | null>(null);
   const [solarSnapshots, setSolarSnapshots] = useState<RahcomSolarSnapshot[]>([]);
   const [selectedSolarSnapshotId, setSelectedSolarSnapshotId] = useState('');
   const [copyPreview, setCopyPreview] = useState<{ title: string; text: string } | null>(null);
@@ -359,6 +361,18 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
     tickets: uiMessage(locale, 'rahcomTickets'),
     aggregate: uiMessage(locale, 'rahcomAggregateList'),
   };
+  const solarMapUnavailable = mapFilterSource === 'solar' && !(solarSnapshotAvailable === true && selectedSolarSnapshot);
+  const notifyMissingSolarSnapshot = () => {
+    setShowSolarSnapshotNotice(true);
+    if (solarSnapshotNoticeTimer.current !== null) window.clearTimeout(solarSnapshotNoticeTimer.current);
+    solarSnapshotNoticeTimer.current = window.setTimeout(() => {
+      solarSnapshotNoticeTimer.current = null;
+      setShowSolarSnapshotNotice(false);
+    }, 3000);
+  };
+  useEffect(() => () => {
+    if (solarSnapshotNoticeTimer.current !== null) window.clearTimeout(solarSnapshotNoticeTimer.current);
+  }, []);
   const MapFilterIcon = mapFilterSource === 'traffic' ? ClipboardList : mapFilterSource === 'road-list' ? Route : mapFilterSource === 'solar' ? Sun : mapFilterSource === 'tickets' ? Ticket : Layers;
   useEffect(() => {
     const initialized = window.localStorage.getItem('rahcom-show-incidents-default-v2') === 'true';
@@ -474,7 +488,10 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
           <select id="rahcom-map-filter-source" value={mapFilterSource} onChange={(event) => setMapFilterSource(event.target.value as typeof mapFilterSource)} aria-label={uiMessage(locale, 'rahcomMapFilterSource')} title={uiMessage(locale, 'rahcomMapFilterSource')} className="rahcom-capsule-select h-9 max-w-36 shrink rounded-full border border-border bg-background px-2 text-xs text-foreground max-sm:w-28 max-sm:max-w-28">
             {(['solar', 'traffic', 'road-list', 'tickets', 'aggregate'] as const).map((source) => <option key={source} value={source}>{mapFilterSourceLabels[source]}</option>)}
           </select>
-          <button type="button" aria-pressed={mapSourceFilterActive} aria-label={`${uiMessage(locale, 'rahcomMapShowSource')}: ${mapFilterSourceLabels[mapFilterSource]}`} title={`${uiMessage(locale, 'rahcomMapShowSource')}: ${mapFilterSourceLabels[mapFilterSource]}`} disabled={mapFilterSource === 'solar' && !(solarSnapshotAvailable === true && selectedSolarSnapshot)} onClick={() => setMapSourceFilterActive((enabled) => !enabled)} style={mapSourceFilterActive ? { backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)', borderColor: 'var(--primary)' } : undefined} className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${mapSourceFilterActive ? '' : 'border-border bg-background text-muted-foreground hover:bg-muted'}`}><MapFilterIcon size={18} /></button>
+          <button type="button" aria-pressed={mapSourceFilterActive} aria-disabled={solarMapUnavailable} aria-label={`${uiMessage(locale, 'rahcomMapShowSource')}: ${mapFilterSourceLabels[mapFilterSource]}`} title={solarMapUnavailable ? uiMessage(locale, 'rahcomSolarTodaySnapshotMissing') : `${uiMessage(locale, 'rahcomMapShowSource')}: ${mapFilterSourceLabels[mapFilterSource]}`} onClick={() => {
+            if (solarMapUnavailable) { notifyMissingSolarSnapshot(); return; }
+            setMapSourceFilterActive((enabled) => !enabled);
+          }} style={mapSourceFilterActive ? { backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)', borderColor: 'var(--primary)' } : undefined} className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors ${solarMapUnavailable ? 'cursor-not-allowed opacity-40' : ''} ${mapSourceFilterActive ? '' : 'border-border bg-background text-muted-foreground hover:bg-muted'}`}><MapFilterIcon size={18} /></button>
           {mapFilterSource === 'aggregate' && <>
             <div className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-border bg-background text-sm" role="group" aria-label={uiMessage(locale, 'rahcomAggregateOperation')}>
               <RahcomToolbarOption icon={Combine} label={uiMessage(locale, 'rahcomAggregateUnion')} pressed={aggregateSetOperation === 'union'} onClick={() => animateRahcomTableChange(() => updateAggregateSetOperation('union'))} />
@@ -489,11 +506,11 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
               ] as const).map(([source, label, Icon], index) => <RahcomToolbarOption key={source} icon={Icon} label={label} pressed={aggregateSources[source]} onClick={() => animateRahcomTableChange(() => setAggregateSources((current) => ({ ...current, [source]: !current[source] })))} className={index ? 'border-s border-border' : ''} />)}
             </div>
           </>}
-          {(solarSnapshotAvailable === false || solarSnapshotAvailable === true && !selectedSolarSnapshot) && <span role="status" className="inline-flex h-9 shrink-0 items-center whitespace-nowrap text-xs text-muted-foreground">{uiMessage(locale, 'rahcomSolarTodaySnapshotMissing')}</span>}
         </div>}
         {section === 'solar-daily' && <div id="rahcom-solar-table-controls" className="contents" />}
         {toolbarUpdating && <span role="status" aria-label={uiMessage(locale, 'rahcomSystemsLoading')} className="ms-auto inline-flex size-9 shrink-0 items-center justify-center text-primary"><span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /></span>}
       </RahcomToolbar>}
+      {showSolarSnapshotNotice && <div role="status" aria-live="polite" className="fixed bottom-5 start-1/2 z-[1200] -translate-x-1/2 rounded-lg border border-border bg-card px-4 py-2 text-sm text-card-foreground shadow-xl">{uiMessage(locale, 'rahcomSolarTodaySnapshotMissing')}</div>}
 
       {accessState === 'loading' ? (
         <p role="status" className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">{uiMessage(locale, 'rahcomSystemsLoading')}</p>

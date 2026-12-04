@@ -18,7 +18,6 @@ document.querySelectorAll('[data-i18n-title]').forEach((node) => {
 document.querySelectorAll('[data-i18n-aria-label]').forEach((node) => node.setAttribute('aria-label', text(node.dataset.i18nAriaLabel)));
 byId('refresh').textContent = '↻';
 byId('refreshTabs').addEventListener('click', () => void refreshTabs());
-byId('connectTabs').addEventListener('click', () => void connectTabs());
 byId('downTab').addEventListener('click', () => setStatus('Down'));
 byId('unreachableTab').addEventListener('click', () => setStatus('Unreachable'));
 byId('refresh').addEventListener('click', () => void loadDevices());
@@ -29,25 +28,19 @@ void (async () => { await refreshTabs(); await loadSelection(); await loadDevice
 
 async function refreshTabs() {
   const tabs = await chrome.tabs.query({ url: Object.values(origins).map((origin) => `${origin}/*`) });
-  for (const role of Object.keys(origins)) {
-    const select = byId(`${role}Tab`);
-    const previous = select.value;
-    select.replaceChildren(new Option(text('chooseOpenTab'), ''));
-    for (const tab of tabs.filter((item) => item.url?.startsWith(`${origins[role]}/`) && Number.isInteger(item.id))) {
-      const option = new Option(`${tab.title || new URL(tab.url).hostname} — ${new URL(tab.url).pathname}`, String(tab.id));
-      select.append(option);
+  const roles = Object.keys(origins);
+  const selection = {};
+  for (const role of roles) {
+    const origin = new URL(origins[role]).origin;
+    const candidates = tabs.filter((tab) => Number.isInteger(tab.id) && safeOrigin(tab.url) === origin)
+      .sort((a, b) => (Number(b.lastAccessed) || 0) - (Number(a.lastAccessed) || 0));
+    if (!candidates.length) {
+      setConnectionMessage(text('tabsNotConnected'), true);
+      return;
     }
-    if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+    selection[role] = candidates[0].id;
   }
-  const saved = (await chrome.storage.session.get(connectedKey))[connectedKey];
-  const valid = saved && Object.keys(origins).every((role) => [...byId(`${role}Tab`).options].some((option) => option.value === String(saved[role])));
-  if (valid) for (const role of Object.keys(origins)) byId(`${role}Tab`).value = String(saved[role]);
-  setConnectionMessage(valid ? text('tabsConnected') : text('tabsNotConnected'), !valid);
-}
-
-async function connectTabs() {
-  const selection = Object.fromEntries(Object.keys(origins).map((role) => [role, Number(byId(`${role}Tab`).value)]));
-  if (Object.values(selection).some((id) => !Number.isInteger(id)) || new Set(Object.values(selection)).size !== 3) {
+  if (new Set(Object.values(selection)).size !== roles.length) {
     setConnectionMessage(text('invalidTabs'), true);
     return;
   }
@@ -60,10 +53,13 @@ async function connectTabs() {
       renderSelectionCount();
       setConnectionMessage(text('tabsConnected'));
       await loadDevices();
-    } else if (result?.status === 'reload-required') setConnectionMessage(text('tabsNeedReload'), true);
+    } else if (result?.status === 'solar-login-required') setConnectionMessage(text('solarLoginRequired'), true);
+    else if (result?.status === 'reload-required') setConnectionMessage(text('tabsNeedReload'), true);
     else setConnectionMessage(text('invalidTabs'), true);
   } catch { setConnectionMessage(text('tabsNeedReload'), true); }
 }
+
+function safeOrigin(url) { try { return new URL(url).origin; } catch { return ''; } }
 
 async function getConnectedTabs() {
   const connected = (await chrome.storage.session.get(connectedKey))[connectedKey];
@@ -98,11 +94,16 @@ async function loadDevices() {
   if (!connected) {
     devices = [];
     renderDevices();
-    setMessage(text('tabsNotConnected'), true);
     return;
   }
   try {
     const response = await chrome.tabs.sendMessage(connected.solar, { type: 'RAHYAR_SOLAR_READ_STATUS_LISTS' });
+    if (response?.authenticated === false) {
+      devices = [];
+      renderDevices();
+      setMessage(text('solarLoginRequired'), true);
+      return;
+    }
     devices = Array.isArray(response?.devices) ? response.devices : [];
   } catch { devices = []; }
   if (!devices.length) {

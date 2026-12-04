@@ -1,16 +1,20 @@
 import type { RahcomMissionPopupField } from './mission';
+import { RahcomMissionDetailsEdit } from './mission-details-edit';
 
 export function RahcomMissionDetails({
   fields,
   editing = false,
   onChange,
+  people,
   error = '',
 }: {
   fields: RahcomMissionPopupField[];
   editing?: boolean;
   onChange?: (key: RahcomMissionPopupField['key'], value: string) => void;
+  people?: string[];
   error?: string;
 }) {
+  if (editing) return <RahcomMissionDetailsEdit fields={fields} onChange={(key, value) => onChange?.(key, value)} people={people} error={error} />;
   return <section aria-label="جزئیات مأموریت" className="space-y-2 p-1">
     <h3 className="border-b border-border/70 pb-1 text-sm font-semibold text-foreground">جزئیات مأموریت</h3>
     <div className="rahcom-details-grid grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

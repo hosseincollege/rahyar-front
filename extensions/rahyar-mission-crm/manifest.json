@@ -1,9 +1,15 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.3.0",
+  "version": "1.4.8",
   "default_locale": "fa",
   "description": "__MSG_extensionDescription__",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "homepage_url": "https://rahyar-erp.ir/",
   "host_permissions": [
     "https://rahyar-erp.ir/*",
@@ -13,8 +19,16 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "action": {
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    },
     "default_popup": "popup.html",
     "default_title": "__MSG_extensionName__"
   },
@@ -24,12 +38,18 @@
         "https://rahyar-erp.ir/*",
         "https://portal.hiweb.ir/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://solar.hiweb.ir/*"],
-      "js": ["solar-content.js"],
+      "matches": [
+        "https://solar.hiweb.ir/*"
+      ],
+      "js": [
+        "solar-content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

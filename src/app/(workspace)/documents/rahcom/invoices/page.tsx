@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { FileText, Images } from 'lucide-react';
-import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
-import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
-import { RahcomTableCount } from '@/components/rahcom/table';
+import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/windows/data-list-layout';
+import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
+import { RahcomTableCount } from '@/components/windows/table';
 import { DataTable } from '@/components/ui/data-table';
 import { usePreferences, getLocaleDirection } from '@/components/providers/preferences-provider';
 import { rahcomApi, type RahcomInvoiceAttachment, type RahcomInvoiceList } from '@/lib/api/rahcom/rahcom-api';

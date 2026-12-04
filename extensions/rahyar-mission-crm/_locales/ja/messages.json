@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Rahyar 拡張機能"
+    "message": "Rahcom Rahyar 拡張機能"
   },
   "extensionDescription": {
     "message": "確認用に出張情報を CRM へ転送し、SolarWinds の状態をローカルで読み取ります。"
@@ -78,12 +78,15 @@
     "message": "このセッションで3つのタブを接続しました。"
   },
   "tabsNotConnected": {
-    "message": "Rahyar、SolarWinds、ポータルのタブを選択して接続してください。"
+    "message": "Rahyar、SolarWinds、Portalのタブを開いたままにしてください。自動的に接続します。"
   },
   "tabsNeedReload": {
     "message": "Rahyar、SolarWinds、ポータルのページを再読み込みして再試行してください。"
   },
   "invalidTabs": {
     "message": "正しいシステムから異なる3つのタブを選択してください。"
+  },
+  "solarLoginRequired": {
+    "message": "SolarWinds のセッションが切れました。サインインしてから接続を更新してください。"
   }
 }

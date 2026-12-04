@@ -13,7 +13,7 @@ import { uiMessage } from '@/lib/ui-messages';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 import { RahcomRecordSummary } from '@/app/(workspace)/rahcom/_shared/rahcom-record-summary';
 import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
-import { RahcomDialog } from '@/components/rahcom/rahcom-dialog';
+import { RahcomDialog } from '@/components/windows/rahcom-dialog';
 import { rahcomLongOutageReasonLabel, rahcomSystemHasLongOutage, tehranDateKey } from '@/lib/api/rahcom/solar-status';
 
 type ImportedNocTicket = Omit<RahcomImportedTicket, 'id' | 'sourceFileName' | 'importedAt' | 'listDate' | 'description'> & { description?: string };

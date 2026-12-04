@@ -16,7 +16,7 @@ export default function DevelopmentExtensionsPage() {
         <h1 className="text-xl font-bold text-foreground">{t('developmentExtensionsTitle')}</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t('developmentExtensionsDescription')}</p>
       </div>
-      <a href="/downloads/rahyar-mission-crm-extension.zip" download className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      <a href="/downloads/rahcom-rahyar-extension.zip" download className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
         <Download size={16} />{t('developmentExtensionsDownload')}
       </a>
     </header>

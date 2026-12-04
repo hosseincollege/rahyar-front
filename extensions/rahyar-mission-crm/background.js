@@ -7,17 +7,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     void connectTabs(message.tabs, sender).then(sendResponse).catch(() => sendResponse({ status: 'invalid-tabs' }));
     return true;
   }
-  if (message?.type !== 'RAHYAR_MISSION_TRANSFER' && message?.type !== 'RAHYAR_CAPTURE_MISSION_NUMBER') return undefined;
+  if (message?.type !== 'RAHYAR_MISSION_TRANSFER' && message?.type !== 'RAHYAR_CAPTURE_MISSION_NUMBER' && message?.type !== 'RAHYAR_COMPLETE_MISSION_NUMBER_HANDOFF') return undefined;
   if (!sender.url || new URL(sender.url).origin !== RAHYAR_ORIGIN) { sendResponse({ status: 'rejected' }); return undefined; }
   const task = message.type === 'RAHYAR_MISSION_TRANSFER'
     ? transferToOpenCrm(message.payload, sender.tab?.id)
-    : captureMissionNumber(sender.tab?.id, message.handoffId);
+    : message.type === 'RAHYAR_CAPTURE_MISSION_NUMBER'
+      ? captureMissionNumber(sender.tab?.id, message.handoffId)
+      : completeMissionNumberHandoff(sender.tab?.id, message.handoffId);
   void task.then(sendResponse).catch(() => sendResponse({ status: 'failed' }));
   return true;
 });
 
 async function connectTabs(tabs, sender) {
   if (!sender.url?.startsWith(chrome.runtime.getURL('')) || !tabs || new Set(Object.values(tabs)).size !== 3) return { status: 'invalid-tabs' };
+  await chrome.storage.session.remove(TAB_CONNECTION_KEY);
   const resolved = {};
   for (const role of Object.keys(ALLOWED_ORIGINS)) {
     const id = tabs[role];
@@ -26,6 +29,7 @@ async function connectTabs(tabs, sender) {
     if (!tab?.url || new URL(tab.url).origin !== ALLOWED_ORIGINS[role]) return { status: 'invalid-tabs' };
     const response = await chrome.tabs.sendMessage(id, { type: 'RAHYAR_EXTENSION_PING', role }).catch(() => null);
     if (!response?.ready || response.role !== role) return { status: 'reload-required' };
+    if (role === 'solar' && response.authenticated === false) return { status: 'solar-login-required' };
     resolved[role] = id;
   }
   await chrome.storage.session.set({ [TAB_CONNECTION_KEY]: { ...resolved, connectedAt: Date.now() } });
@@ -51,24 +55,41 @@ const pendingCrmKey = (tabId) => `mission-number-crm:${tabId}`;
 const pendingRahyarKey = (tabId) => `mission-number-rahyar:${tabId}`;
 
 async function transferToOpenCrm(payload, sourceRahyarTabId) {
-  if (!Number.isInteger(sourceRahyarTabId) || typeof payload?.handoffId !== 'string') return { status: 'rejected' };
+  if (!Number.isInteger(sourceRahyarTabId) || typeof payload?.handoffId !== 'string' || typeof payload?.missionKey !== 'string') return { status: 'rejected' };
   const connection = await getValidConnection();
   if (!connection || connection.rahyar !== sourceRahyarTabId) return { status: 'tabs-not-connected' };
   const crmTabId = connection.portal;
   const sourceKey = pendingRahyarKey(sourceRahyarTabId);
   const sourcePending = (await chrome.storage.session.get(sourceKey))[sourceKey];
-  if (sourcePending && Date.now() - sourcePending.createdAt < 24 * 60 * 60 * 1000) return { status: 'pending-number' };
+  if (payload.retryPending === true && sourcePending) {
+    await chrome.storage.session.remove([sourceKey, pendingCrmKey(sourcePending.crmTabId)]);
+  }
+  else if (sourcePending && Date.now() - sourcePending.createdAt < 24 * 60 * 60 * 1000) return {
+    status: 'pending-number',
+    handoffId: sourcePending.handoffId,
+    missionMatches: Boolean(sourcePending.missionKey && sourcePending.missionKey === payload.missionKey),
+  };
   if (sourcePending) await chrome.storage.session.remove([sourceKey, pendingCrmKey(sourcePending.crmTabId)]);
-  const form = await chrome.tabs.sendMessage(crmTabId, { type: 'RAHYAR_CHECK_MISSION_FORM' }).catch(() => null);
-  if (!form?.formMatched) return { status: 'no-form' };
-  if (form.hasRequestNumber) return { status: 'existing-number' };
   const crmKey = pendingCrmKey(crmTabId);
   const crmPending = (await chrome.storage.session.get(crmKey))[crmKey];
-  if (crmPending && Date.now() - crmPending.createdAt < 24 * 60 * 60 * 1000) return { status: 'pending-number' };
+  if (payload.retryPending === true && crmPending) {
+    await chrome.storage.session.remove([crmKey, pendingRahyarKey(crmPending.sourceRahyarTabId)]);
+  }
+  else if (crmPending && Date.now() - crmPending.createdAt < 24 * 60 * 60 * 1000) return {
+    status: 'pending-number',
+    handoffId: crmPending.handoffId,
+    missionMatches: Boolean(crmPending.missionKey && crmPending.missionKey === payload.missionKey),
+  };
   if (crmPending) await chrome.storage.session.remove([crmKey, pendingRahyarKey(crmPending.sourceRahyarTabId)]);
+  const form = await chrome.tabs.sendMessage(crmTabId, { type: 'RAHYAR_CHECK_MISSION_FORM' }).catch(() => null);
+  if (!form?.formMatched) return { status: 'no-form' };
+  // An explicit "did not save; transfer again" retry reuses the open CRM
+  // form even when it still contains a generated number. Normal transfers
+  // remain guarded so an existing request is never mistaken for a new one.
+  if (form.hasRequestNumber && payload.retryPending !== true) return { status: 'existing-number' };
   const result = await chrome.tabs.sendMessage(crmTabId, { type: 'RAHYAR_FILL_MISSION_FORM', payload });
   if (result?.status === 'filled' || result?.status === 'no-fields') {
-    const handoff = { handoffId: payload.handoffId, sourceRahyarTabId, crmTabId, createdAt: Date.now() };
+    const handoff = { handoffId: payload.handoffId, missionKey: payload.missionKey, sourceRahyarTabId, crmTabId, createdAt: Date.now() };
     await chrome.storage.session.set({ [crmKey]: handoff, [sourceKey]: handoff });
   }
   return result;
@@ -78,6 +99,10 @@ async function captureMissionNumber(sourceRahyarTabId, handoffId) {
   if (!Number.isInteger(sourceRahyarTabId) || typeof handoffId !== 'string') return { status: 'rejected' };
   const connection = await getValidConnection();
   if (!connection || connection.rahyar !== sourceRahyarTabId) return { status: 'failed' };
+  if (!handoffId) {
+    const response = await chrome.tabs.sendMessage(connection.portal, { type: 'RAHYAR_READ_MISSION_NUMBER' }).catch(() => null);
+    return response?.missionNumber ? { status: 'captured', missionNumber: response.missionNumber } : { status: 'not-ready' };
+  }
   const sourceKey = pendingRahyarKey(sourceRahyarTabId);
   const pending = (await chrome.storage.session.get(sourceKey))[sourceKey];
   if (!pending || pending.handoffId !== handoffId || pending.crmTabId !== connection.portal) return { status: 'failed' };
@@ -88,6 +113,17 @@ async function captureMissionNumber(sourceRahyarTabId, handoffId) {
   if (!response?.missionNumber) return { status: response?.status === 'not-ready' ? 'not-ready' : 'failed' };
   await chrome.storage.session.remove([sourceKey, pendingCrmKey(connection.portal)]);
   return { status: 'captured', missionNumber: response.missionNumber };
+}
+
+async function completeMissionNumberHandoff(sourceRahyarTabId, handoffId) {
+  if (!Number.isInteger(sourceRahyarTabId) || typeof handoffId !== 'string' || !handoffId) return { status: 'rejected' };
+  const connection = await getValidConnection();
+  if (!connection || connection.rahyar !== sourceRahyarTabId) return { status: 'failed' };
+  const sourceKey = pendingRahyarKey(sourceRahyarTabId);
+  const pending = (await chrome.storage.session.get(sourceKey))[sourceKey];
+  if (!pending || pending.handoffId !== handoffId || pending.crmTabId !== connection.portal) return { status: 'failed' };
+  await chrome.storage.session.remove([sourceKey, pendingCrmKey(pending.crmTabId)]);
+  return { status: 'completed' };
 }
 
 chrome.tabs.onRemoved.addListener((tabId) => {

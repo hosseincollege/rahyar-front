@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
-import { RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomDataListToolbar } from '@/components/windows/data-list-layout';
+import { RahcomTableFrame } from '@/components/windows/table';
 import { DataTable } from '@/components/ui/data-table';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +14,7 @@ import { getAccessToken } from '@/lib/api-client';
 import { iranProvinces, rahcomApi, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
-import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
+import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
 
 type BillWorkbook = { headers: string[]; rows: string[][] };
 type ExternalSystemType = 'USO' | 'RAHCOM' | 'VSAT';

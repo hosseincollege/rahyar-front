@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CircleMarker, LayerGroup, Map as LeafletMap, Marker, TileLayer } from 'leaflet';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
-import { Compass, Map as MapIcon, MapPinned, Navigation, X } from 'lucide-react';
+import { Compass, Map as MapIcon, MapPinned, Navigation, Route, X } from 'lucide-react';
 import { useTheme } from '@/components/providers/theme';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
@@ -172,6 +172,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   const [routeSystem, setRouteSystem] = useState<RahcomSystem | null>(null);
   const [historySystem, setHistorySystem] = useState<RahcomSystem | null>(null);
   const [selectedRoadCode, setSelectedRoadCode] = useState('');
+  const [roadCodeLegendOpen, setRoadCodeLegendOpen] = useState(false);
   const [systemsError, setSystemsError] = useState('');
   const { resolvedTheme } = useTheme();
   const { locale } = usePreferences();
@@ -384,6 +385,15 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       .map(({ system }) => system)
       .filter(hasRegisteredMapLocation);
   }, [displayedSystems, incidentCodes, mapSourceFilterActive, mapSystemSearchIndex, normalizedMapSearchQuery, selectedMapSourceCodes, showMapIncidents]);
+  const roadCodeLegend = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const system of mapSystems) {
+      const code = roadCodeFromSystemCode(system.systemCode);
+      if (code) counts.set(code, (counts.get(code) ?? 0) + 1);
+    }
+    return [...counts].sort(([left], [right]) => Number(left) - Number(right))
+      .map(([code, count]) => ({ code, count, color: mapPrefixColor(code) }));
+  }, [mapSystems]);
   const [provinceBoundary, setProvinceBoundary] = useState<ProvinceBoundary | null>(null);
   const popupLabels = useMemo<PopupLabels>(() => ({
     name: t('rahcomSystemName'), code: t('rahcomSystemCode'), axisCode: t('rahcomAxisCode'), announcedAxis: t('rahcomAxis'), latitude: t('rahcomLatitude'), longitude: t('rahcomLongitude'),
@@ -772,8 +782,8 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
         const mapBounds = map.getContainer().getBoundingClientRect();
         const placed: DOMRect[] = [];
         const markerBounds = markers.map((marker) => ({ marker, bounds: marker.getElement()?.getBoundingClientRect() })).filter((item): item is { marker: Marker; bounds: DOMRect } => Boolean(item.bounds));
-        const gap = 5;
         const zoomLevel = Math.max(1, Math.round(map.getZoom()) - Math.round(map.getMinZoom()) + 1);
+        const gap = zoomLevel === 7 ? 12 : 5;
         const groupPrefixLabels = zoomLevel === 6;
         const prefixCandidates: Array<{ marker: Marker; element: HTMLElement; prefix: string; x: number; y: number }> = [];
         for (const marker of markers) {
@@ -807,12 +817,6 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
             if (groupPrefixLabels && prefix) {
               element.textContent = prefix;
               element.dataset.mapPrefixLabel = 'true';
-              element.style.backgroundColor = 'rgba(8, 15, 30, 0.94)';
-              element.style.border = `1px solid ${prefixColor}`;
-              element.style.borderRadius = '999px';
-              element.style.padding = '2px 7px';
-              element.style.textShadow = '0 1px 2px #000';
-              element.style.setProperty('-webkit-text-stroke', '0');
             }
           } else {
             marker.getElement()?.style.removeProperty('--rahcom-system-marker-color');
@@ -845,12 +849,6 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
             groupLabel.textContent = prefix;
             groupLabel.dataset.mapPrefixGroup = 'true';
             groupLabel.style.color = color;
-            groupLabel.style.backgroundColor = 'rgba(8, 15, 30, 0.94)';
-            groupLabel.style.border = `1px solid ${color}`;
-            groupLabel.style.borderRadius = '999px';
-            groupLabel.style.padding = '2px 7px';
-            groupLabel.style.textShadow = '0 1px 2px #000';
-            groupLabel.style.setProperty('-webkit-text-stroke', '0');
             groupLabel.setAttribute('role', 'button');
             groupLabel.setAttribute('tabindex', '0');
             groupLabel.setAttribute('aria-label', `${t('rahcomRoadCode')} ${prefix}`);
@@ -869,14 +867,24 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
             for (const index of indexes) if (index !== representative) prefixCandidates[index].element.style.visibility = 'hidden';
           }
         }
-        const labelsToPlace = [...markers].sort((left, right) => Number(right.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true') - Number(left.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true'));
+        const labelsToPlace = [...markers].sort((left, right) => {
+          const leftPrefix = left.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true';
+          const rightPrefix = right.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true';
+          if (leftPrefix !== rightPrefix) return Number(rightPrefix) - Number(leftPrefix);
+          if (zoomLevel !== 7) return 0;
+          const leftPoint = map.latLngToContainerPoint(left.getLatLng());
+          const rightPoint = map.latLngToContainerPoint(right.getLatLng());
+          return leftPoint.y - rightPoint.y || leftPoint.x - rightPoint.x;
+        });
         for (const marker of labelsToPlace) {
           const element = marker.getTooltip()?.getElement();
           if (!element || getComputedStyle(element).display === 'none' || element.style.visibility === 'hidden') continue;
           const base = element.getBoundingClientRect();
           const isPrefixGroup = element.dataset.mapPrefixGroup === 'true';
           const candidates: Array<[number, number]> = [[0, 0]];
-          if (isPrefixGroup) {
+          if (zoomLevel === 7) {
+            // Keep level-seven codes anchored to their systems; only non-overlapping labels survive.
+          } else if (isPrefixGroup) {
             const maxX = Math.min(84, mapBounds.width * 0.08);
             const maxY = Math.min(60, mapBounds.height * 0.08);
             for (let dy = -maxY; dy <= maxY; dy += 20) for (let dx = -maxX; dx <= maxX; dx += 20) {
@@ -1019,6 +1027,29 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       {zoomLevel !== null && <div aria-label={`${locale === 'fa' ? 'مرحلهٔ زوم' : 'Zoom level'} ${zoomLevel}`} className="pointer-events-none absolute left-3 top-3 z-[800] rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
         {zoomLevel}
       </div>}
+      <div className="absolute right-3 top-3 z-[800]">
+        <button type="button" aria-expanded={roadCodeLegendOpen} aria-controls="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} title={t('rahcomRoadCodeDetails')} onClick={() => setRoadCodeLegendOpen((open) => !open)} className={`grid size-9 place-items-center rounded-full border shadow-sm backdrop-blur transition-colors ${roadCodeLegendOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background/90 text-foreground hover:bg-muted'}`}>
+          <Route size={18} aria-hidden="true" />
+        </button>
+        {roadCodeLegendOpen && <section id="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} dir="rtl" className="absolute end-0 top-11 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-xl backdrop-blur">
+          <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold">{t('rahcomRoadCodeDetails')}</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t('rahcomRoadCode')}: {roadCodeLegend.length}</p>
+            </div>
+            <button type="button" aria-label={t('closeSidebar')} onClick={() => setRoadCodeLegendOpen(false)} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} aria-hidden="true" /></button>
+          </header>
+          <div className="max-h-64 overflow-y-auto p-1.5">
+            {roadCodeLegend.length ? roadCodeLegend.map(({ code, count, color }) => <button key={code} type="button" onClick={() => { setSelectedRoadCode(code); setRoadCodeLegendOpen(false); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-muted">
+              <span className="flex min-w-0 items-center gap-2">
+                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <bdi dir="ltr" className="font-mono font-semibold" style={{ color }}>{code}</bdi>
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">{count.toLocaleString(locale)} {t('rahcomSystemsCount')}</span>
+            </button>) : <p className="px-2.5 py-3 text-xs text-muted-foreground">{t('rahcomSystemsCount')}: 0</p>}
+          </div>
+        </section>}
+      </div>
       {routeSystem ? <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-transparent p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setRouteSystem(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="rahcom-map-route-title" className="w-full max-w-xs rounded-2xl border border-border bg-card p-3 shadow-2xl">
           <div className="flex items-start justify-between gap-3">

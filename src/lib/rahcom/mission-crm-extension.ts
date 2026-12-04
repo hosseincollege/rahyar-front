@@ -1,5 +1,7 @@
 export type MissionCrmTransferPayload = {
   handoffId: string;
+  missionKey: string;
+  retryPending?: boolean;
   requestType: string;
   description: string;
   user: string;
@@ -17,6 +19,8 @@ export type MissionCrmTransferResult = {
   unchangedFields?: string[];
   skippedFields?: string[];
   manualFields?: string[];
+  handoffId?: string;
+  missionMatches?: boolean;
 };
 
 export type MissionCrmNumberCaptureResult =
@@ -45,6 +49,26 @@ export function transferMissionToCrm(payload: MissionCrmTransferPayload): Promis
 
     window.addEventListener('message', receiveResult);
     window.postMessage({ source: bridgeName, type: 'TRANSFER_MISSION', requestId, payload }, window.location.origin);
+  });
+}
+
+export function completeMissionNumberHandoff(handoffId: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const requestId = window.crypto.randomUUID();
+    const timeout = window.setTimeout(() => finish(false), 5000);
+    const receiveResult = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin
+        || event.data?.source !== bridgeName || event.data?.type !== 'COMPLETE_HANDOFF_RESULT'
+        || event.data?.requestId !== requestId) return;
+      finish(event.data.result?.status === 'completed');
+    };
+    const finish = (completed: boolean) => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('message', receiveResult);
+      resolve(completed);
+    };
+    window.addEventListener('message', receiveResult);
+    window.postMessage({ source: bridgeName, type: 'COMPLETE_MISSION_NUMBER_HANDOFF', requestId, handoffId }, window.location.origin);
   });
 }
 

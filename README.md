@@ -10,7 +10,7 @@ Rahyar's product areas are:
 
 ## Default Windows server
 
-Unless a task explicitly targets local development or Vercel, requested Rahyar changes are meant for the Windows server at `https://rahyar-erp.ir`. Caddy routes the frontend to port `3115` and the API to `3116`; the frontend serves `.next-server`. GitHub pushes and Vercel builds do not update these running Windows services. Follow [the server workflow](agents/shared/server-workflow.md) and verify the public site after deployment.
+Unless a task explicitly targets local development or Vercel, requested Rahyar changes are meant for the Windows server at `https://rahyar-erp.ir`. Caddy routes the frontend to port `3115` and the API to `3116`; the server runs the complete release snapshot from `rahyar-ops/frontend/build/active`. GitHub pushes and Vercel builds do not update these running Windows services. Follow [the server workflow](agents/shared/server-workflow.md) and verify the public site after deployment.
 
 ## Run locally
 

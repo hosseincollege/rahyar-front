@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Rahyar 扩展程序"
+    "message": "Rahcom Rahyar 扩展程序"
   },
   "extensionDescription": {
     "message": "将出差信息传入 CRM 供检查，并在本地读取 SolarWinds 状态。"
@@ -78,12 +78,15 @@
     "message": "三个标签页已在本次会话中连接。"
   },
   "tabsNotConnected": {
-    "message": "选择 Rahyar、SolarWinds 和门户标签页，然后连接。"
+    "message": "请保持 Rahyar、SolarWinds 和 Portal 标签页打开，扩展会自动连接。"
   },
   "tabsNeedReload": {
     "message": "重新加载 Rahyar、SolarWinds 和门户页面后重试。"
   },
   "invalidTabs": {
     "message": "请从正确的系统中选择三个不同的标签页。"
+  },
+  "solarLoginRequired": {
+    "message": "SolarWinds 会话已过期。请登录，然后刷新连接。"
   }
 }

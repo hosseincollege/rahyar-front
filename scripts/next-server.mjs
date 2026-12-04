@@ -14,6 +14,7 @@ const child = spawn(
     env: {
       ...process.env,
       RAHYAR_SERVER_MODE: '1',
+      NODE_PATH: resolve('node_modules'),
       ...(command === 'build'
         ? { NEXT_PUBLIC_API_BASE_URL: 'https://api.rahyar-erp.ir' }
         : {}),

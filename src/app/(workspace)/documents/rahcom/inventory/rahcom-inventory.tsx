@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { LoaderCircle, Plus, Trash2, Zap } from 'lucide-react';
-import { RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
-import { RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomDataListToolbar } from '@/components/windows/data-list-layout';
+import { RahcomTableFrame } from '@/components/windows/table';
 import { DataTable } from '@/components/ui/data-table';
 import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { usePreferences, getLocaleDirection } from '@/components/providers/preferences-provider';
@@ -12,7 +12,7 @@ import { rahcomApi, type RahcomInventoryEntry, type RahcomInventoryRequest, type
 import { formatJalaliDate } from '@/lib/api/rahcom/jalali-date';
 import { tehranDateKey } from '@/lib/api/rahcom/solar-status';
 import { uiMessage } from '@/lib/ui-messages';
-import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
+import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
 import { getAccessToken } from '@/lib/api-client';
 
 export function RahcomInventory({ selectedProvince, canManage }: { selectedProvince: string; canManage: boolean }) {

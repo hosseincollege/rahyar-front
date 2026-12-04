@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomTagIcon, RahcomToolbar } from '@/components/rahcom/toolbar';
-import { animateRahcomTableChange, RahcomTable, RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomTagIcon, RahcomToolbar } from '@/components/windows/toolbar';
+import { animateRahcomTableChange, RahcomTable, RahcomTableFrame } from '@/components/windows/table';
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Download, LoaderCircle, Save } from 'lucide-react';

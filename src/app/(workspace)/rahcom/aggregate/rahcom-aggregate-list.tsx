@@ -1,6 +1,6 @@
 'use client';
 
-import { RahcomTable, RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomTable, RahcomTableFrame } from '@/components/windows/table';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';

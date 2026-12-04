@@ -10,20 +10,23 @@ if (location.origin === RAHYAR_ORIGIN) {
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (event.source !== window || event.origin !== RAHYAR_ORIGIN || message?.source !== PAGE_BRIDGE) return;
-    if (message.type !== 'TRANSFER_MISSION' && message.type !== 'CAPTURE_MISSION_NUMBER') return;
+    if (message.type !== 'TRANSFER_MISSION' && message.type !== 'CAPTURE_MISSION_NUMBER' && message.type !== 'COMPLETE_MISSION_NUMBER_HANDOFF') return;
     const capture = message.type === 'CAPTURE_MISSION_NUMBER';
+    const complete = message.type === 'COMPLETE_MISSION_NUMBER_HANDOFF';
     chrome.runtime.sendMessage(capture
       ? { type: 'RAHYAR_CAPTURE_MISSION_NUMBER', handoffId: message.handoffId }
-      : { type: 'RAHYAR_MISSION_TRANSFER', payload: message.payload })
+      : complete
+        ? { type: 'RAHYAR_COMPLETE_MISSION_NUMBER_HANDOFF', handoffId: message.handoffId }
+        : { type: 'RAHYAR_MISSION_TRANSFER', payload: message.payload })
       .then((result) => window.postMessage({
         source: PAGE_BRIDGE,
-        type: capture ? 'CAPTURE_NUMBER_RESULT' : 'TRANSFER_RESULT',
+        type: capture ? 'CAPTURE_NUMBER_RESULT' : complete ? 'COMPLETE_HANDOFF_RESULT' : 'TRANSFER_RESULT',
         requestId: message.requestId,
         result,
       }, RAHYAR_ORIGIN))
       .catch(() => window.postMessage({
         source: PAGE_BRIDGE,
-        type: capture ? 'CAPTURE_NUMBER_RESULT' : 'TRANSFER_RESULT',
+        type: capture ? 'CAPTURE_NUMBER_RESULT' : complete ? 'COMPLETE_HANDOFF_RESULT' : 'TRANSFER_RESULT',
         requestId: message.requestId,
         result: { status: 'failed' },
       }, RAHYAR_ORIGIN));
@@ -50,12 +53,12 @@ if (location.origin === 'https://portal.hiweb.ir') {
       return undefined;
     }
     if (message?.type !== 'RAHYAR_FILL_MISSION_FORM') return undefined;
-    sendResponse(fillMissionForm(message.payload));
-    return undefined;
+    void fillMissionForm(message.payload).then(sendResponse).catch(() => sendResponse({ status: 'failed' }));
+    return true;
   });
 }
 
-function fillMissionForm(payload) {
+async function fillMissionForm(payload) {
   const formDocument = findMissionFormDocument(document);
   if (!formDocument) return { status: 'no-form' };
 
@@ -64,13 +67,6 @@ function fillMissionForm(payload) {
   const skippedFields = [];
   const manualFields = [];
 
-  setTextField(formDocument, 'new_description_i', payload.description, 'description', filledFields, unchangedFields, skippedFields);
-  setJalaliDate(formDocument, 'new_startmission_iDateInput_Persian', payload.startDate, 'startDate', filledFields, unchangedFields, skippedFields);
-  setJalaliDate(formDocument, 'new_endmission_iDateInput_Persian', payload.endDate, 'endDate', filledFields, unchangedFields, skippedFields);
-  setExactSelect(formDocument, 'new_requesttype_i', payload.requestType, 'requestType', filledFields, unchangedFields, skippedFields);
-  setExactSelect(formDocument, 'new_missionfield_i', payload.missionField, 'missionField', filledFields, unchangedFields, skippedFields);
-  setExactSelect(formDocument, 'new_jobdescription_i', payload.jobDescription, 'jobDescription', filledFields, unchangedFields, skippedFields);
-
   for (const [field, value] of [
     ['user', payload.user],
     ['originProvince', payload.originProvince],
@@ -78,6 +74,31 @@ function fillMissionForm(payload) {
   ]) {
     if (value?.trim()) manualFields.push(field);
   }
+
+  const requestType = 'ماموریت';
+  const missionField = 'برون شهری عملیاتی';
+  if (!(await waitForSelectOption(formDocument, 'new_requesttype_i', requestType))) {
+    skippedFields.push('requestType');
+    return { formMatched: true, status: 'failed', filledFields, unchangedFields, skippedFields, manualFields };
+  }
+  if (!setExactSelect(formDocument, 'new_requesttype_i', requestType, 'requestType', filledFields, unchangedFields, skippedFields, true)) {
+    return { formMatched: true, status: 'failed', filledFields, unchangedFields, skippedFields, manualFields };
+  }
+
+  // CRM refreshes mission-specific choices after the request type changes.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  if (!(await waitForSelectOption(formDocument, 'new_missionfield_i', missionField))) {
+    skippedFields.push('missionField');
+    return { formMatched: true, status: 'failed', filledFields, unchangedFields, skippedFields, manualFields };
+  }
+  if (!setExactSelect(formDocument, 'new_missionfield_i', missionField, 'missionField', filledFields, unchangedFields, skippedFields, true)) {
+    return { formMatched: true, status: 'failed', filledFields, unchangedFields, skippedFields, manualFields };
+  }
+
+  setTextField(formDocument, 'new_description_i', payload.description, 'description', filledFields, unchangedFields, skippedFields);
+  setJalaliDate(formDocument, 'new_startmission_iDateInput_Persian', payload.startDate, 'startDate', filledFields, unchangedFields, skippedFields);
+  setJalaliDate(formDocument, 'new_endmission_iDateInput_Persian', payload.endDate, 'endDate', filledFields, unchangedFields, skippedFields);
+  setExactSelect(formDocument, 'new_jobdescription_i', payload.jobDescription, 'jobDescription', filledFields, unchangedFields, skippedFields);
 
   if (!filledFields.length && !unchangedFields.length) {
     return { formMatched: true, status: 'no-fields', filledFields, unchangedFields, skippedFields, manualFields };
@@ -136,27 +157,44 @@ function setJalaliDate(doc, id, rawValue, key, filled, unchanged, skipped) {
   filled.push(key);
 }
 
-function setExactSelect(doc, id, rawValue, key, filled, unchanged, skipped) {
+async function waitForSelectOption(doc, id, rawValue, timeoutMs = 2000) {
+  const target = normalizeText(String(rawValue ?? '').trim());
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() <= deadline) {
+    const select = doc.getElementById(id);
+    if (select?.tagName === 'SELECT' && !select.disabled
+      && [...select.options].some((option) => normalizeText(option.textContent ?? '') === target)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
+function setExactSelect(doc, id, rawValue, key, filled, unchanged, skipped, replaceExisting = false) {
   const value = String(rawValue ?? '').trim();
-  if (!value) return;
+  if (!value) return false;
   const select = doc.getElementById(id);
   if (!select || select.tagName !== 'SELECT' || select.disabled) {
     skipped.push(key);
-    return;
+    return false;
   }
   const target = normalizeText(value);
   const option = [...select.options].find((candidate) => normalizeText(candidate.textContent ?? '') === target);
   if (!option) {
     skipped.push(key);
-    return;
+    return false;
   }
-  if (select.value) {
-    (select.value === option.value ? unchanged : skipped).push(key);
-    return;
+  if (select.value === option.value) {
+    unchanged.push(key);
+    return true;
+  }
+  if (select.value && !replaceExisting) {
+    skipped.push(key);
+    return false;
   }
   select.value = option.value;
   dispatchValueEvents(select);
   filled.push(key);
+  return true;
 }
 
 function normalizeDigits(value) {

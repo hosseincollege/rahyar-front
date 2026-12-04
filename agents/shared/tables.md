@@ -9,5 +9,5 @@
 
 ## Current implementation reference
 
-- Shared Rahcom table viewport: `src/components/rahcom/table.tsx` and `.rahcom-table-scroll` in `src/app/globals.css`.
+- Shared Rahcom table viewport: `src/components/windows/table.tsx` and `.rahcom-table-scroll` in `src/app/globals.css`.
 - Ticket table content sizing and wrapped-row behavior: `src/app/(workspace)/rahcom/tickets/rahcom-tickets.tsx` and `.rahcom-tickets-table-frame` in `src/app/globals.css`.

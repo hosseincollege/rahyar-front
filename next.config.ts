@@ -3,7 +3,7 @@ import packageJson from "./package.json";
 
 const nextConfig: NextConfig = {
   distDir: process.env.RAHYAR_SERVER_MODE === '1'
-    ? (process.env.RAHYAR_SERVER_BUILD_DIR || '.next-server')
+    ? (process.env.RAHYAR_SERVER_BUILD_DIR || '.next')
     : '.next',
   outputFileTracingIncludes: {
     '/api/provinces/isfahan/systems': ['./src/province-backup/ESF-systems.xlsx'],

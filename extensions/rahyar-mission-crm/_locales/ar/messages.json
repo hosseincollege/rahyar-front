@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "إضافة رهیار"
+    "message": "إضافة رهكام رهیار"
   },
   "extensionDescription": {
     "message": "تنقل حقول المهمة إلى CRM للمراجعة وتقرأ حالة SolarWinds محلياً."
@@ -78,12 +78,15 @@
     "message": "تم ربط التبويبات الثلاثة لهذه الجلسة."
   },
   "tabsNotConnected": {
-    "message": "اختر تبويبات رهیار وSolarWinds والبوابة ثم اربطها."
+    "message": "أبقِ تبوي رهیار وSolarWinds والبوابة مفتوحة؛ سيتم الاتصال تلقائيًا."
   },
   "tabsNeedReload": {
     "message": "أعد تحميل صفحات رهیار وSolarWinds والبوابة ثم حاول مجدداً."
   },
   "invalidTabs": {
     "message": "اختر ثلاثة تبويبات مختلفة من الأنظمة الصحيحة."
+  },
+  "solarLoginRequired": {
+    "message": "انتهت جلسة SolarWinds. سجّل الدخول ثم حدّث الاتصال."
   }
 }

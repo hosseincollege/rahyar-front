@@ -1,21 +1,19 @@
 $ErrorActionPreference = 'Stop'
 
 $FrontRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$ActiveBuild = Join-Path $FrontRoot '.next-server'
+$OpsRoot = Join-Path (Split-Path $FrontRoot -Parent) 'rahyar-ops'
+$FrontendOps = Join-Path $OpsRoot 'frontend'
+$BuildRoot = Join-Path $FrontendOps 'build'
+$ActiveBuild = Join-Path $BuildRoot 'active'
 $BuildStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$StagingName = ".next-server-staging-$BuildStamp"
-$StagingBuild = Join-Path $FrontRoot $StagingName
-$BackupRoot = Join-Path $FrontRoot '.next-server-backups'
-$LogRoot = Join-Path $FrontRoot '.deploy-logs'
+$StagingBuild = Join-Path (Join-Path $BuildRoot 'staging') $BuildStamp
+$BackupRoot = Join-Path $BuildRoot 'backups'
+$LogRoot = Join-Path $FrontendOps 'logs'
 $OutputLog = Join-Path $LogRoot "frontend-$BuildStamp.out.log"
 $ErrorLog = Join-Path $LogRoot "frontend-$BuildStamp.err.log"
 $BackupBuild = $null
 $MovedPreviousBuild = $false
 $InstalledNewBuild = $false
-$TsconfigPath = Join-Path $FrontRoot 'tsconfig.json'
-$NextEnvPath = Join-Path $FrontRoot 'next-env.d.ts'
-$OriginalTsconfig = [IO.File]::ReadAllBytes($TsconfigPath)
-$OriginalNextEnv = if (Test-Path -LiteralPath $NextEnvPath) { [IO.File]::ReadAllBytes($NextEnvPath) } else { $null }
 
 function Get-TehranBackupName {
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById('Iran Standard Time')
@@ -94,8 +92,8 @@ function Remove-OldFrontendBackups {
 function Stop-RahyarFrontend {
     foreach ($processId in (Get-FrontendListenerIds)) {
         $processInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $processId"
-        if (-not $processInfo -or $processInfo.CommandLine.IndexOf($FrontRoot, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
-            throw "Port 3115 is owned by a process outside this Rahyar checkout (PID $processId)."
+        if (-not $processInfo -or ($processInfo.CommandLine.IndexOf($FrontRoot, [StringComparison]::OrdinalIgnoreCase) -lt 0 -and $processInfo.CommandLine.IndexOf($ActiveBuild, [StringComparison]::OrdinalIgnoreCase) -lt 0)) {
+            throw "Port 3115 is owned by a process outside this Rahyar deployment (PID $processId)."
         }
         Stop-Process -Id $processId -Force
     }
@@ -114,7 +112,7 @@ function Start-RahyarFrontend {
     $node = (Get-Command node.exe).Source
     Start-Process -FilePath $node `
         -ArgumentList 'scripts/next-server.mjs start -p 3115 -H 127.0.0.1' `
-        -WorkingDirectory $FrontRoot `
+        -WorkingDirectory $ActiveBuild `
         -WindowStyle Hidden `
         -RedirectStandardOutput $OutputLog `
         -RedirectStandardError $ErrorLog | Out-Null
@@ -135,6 +133,58 @@ function Start-RahyarFrontend {
     throw 'The frontend did not become healthy on http://127.0.0.1:3115/login.'
 }
 
+function Start-LegacyRahyarFrontend {
+    New-Item -ItemType Directory -Path $LogRoot -Force | Out-Null
+    $node = (Get-Command node.exe).Source
+    $oldBuildDir = $env:RAHYAR_SERVER_BUILD_DIR
+    try {
+        $env:RAHYAR_SERVER_BUILD_DIR = '.next-server'
+        Start-Process -FilePath $node `
+            -ArgumentList 'scripts/next-server.mjs start -p 3115 -H 127.0.0.1' `
+            -WorkingDirectory $FrontRoot `
+            -WindowStyle Hidden `
+            -RedirectStandardOutput $OutputLog `
+            -RedirectStandardError $ErrorLog | Out-Null
+    } finally {
+        if ($null -eq $oldBuildDir) { Remove-Item Env:\RAHYAR_SERVER_BUILD_DIR -ErrorAction SilentlyContinue }
+        else { $env:RAHYAR_SERVER_BUILD_DIR = $oldBuildDir }
+    }
+
+    $deadline = (Get-Date).AddSeconds(45)
+    while ((Get-Date) -lt $deadline) {
+        if ((Get-FrontendListenerIds).Count -gt 0) {
+            try {
+                $response = Invoke-WebRequest -Uri 'http://127.0.0.1:3115/login' -UseBasicParsing -TimeoutSec 5
+                if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 400) { return }
+            } catch { Start-Sleep -Milliseconds 500 }
+        } else { Start-Sleep -Milliseconds 500 }
+    }
+    throw 'The rollback frontend did not become healthy on http://127.0.0.1:3115/login.'
+}
+
+function Remove-ProjectJunction {
+    param([string]$Name, [string]$ExpectedTarget)
+    $linkPath = Join-Path $FrontRoot $Name
+    if (-not (Test-Path -LiteralPath $linkPath)) { return }
+    $item = Get-Item -LiteralPath $linkPath -Force
+    if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.LinkType -ne 'Junction') {
+        throw "Refusing to remove a non-junction project path: $linkPath"
+    }
+    $target = [IO.Path]::GetFullPath(($item.Target -join ''))
+    if (-not $target.Equals([IO.Path]::GetFullPath($ExpectedTarget), [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to remove a junction with an unexpected target: $linkPath -> $target"
+    }
+    [IO.Directory]::Delete([IO.Path]::GetFullPath($linkPath), $false)
+}
+
+function Remove-ProjectCompatibilityJunctions {
+    Remove-ProjectJunction '.next-server' $ActiveBuild
+    Remove-ProjectJunction '.next-server-backups' $BackupRoot
+    Remove-ProjectJunction '.deploy-logs' $LogRoot
+    Remove-ProjectJunction '.tmp' (Join-Path $FrontendOps 'temp')
+    Remove-ProjectJunction '.next' (Join-Path $BuildRoot 'local')
+}
+
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $FrontRoot 'node_modules\next\dist\bin\next'))) {
         throw 'Frontend dependencies are missing; install the existing project dependencies before publishing.'
@@ -143,38 +193,27 @@ try {
     & (Join-Path $PSScriptRoot 'package-mission-extension.ps1')
     if (-not $?) { throw 'Could not package the Rahyar Chrome mission extension.' }
 
-    Push-Location $FrontRoot
+    New-Item -ItemType Directory -Path (Split-Path $StagingBuild -Parent) -Force | Out-Null
+    New-Item -ItemType Directory -Path $StagingBuild -Force | Out-Null
+    $excludedDirectories = @('.git', '.worktrees', 'node_modules', '.next', '.next-server', '.next-server-backups', '.next-server-staging-*', '.next-server-backup-*', '.next-server-previous*', '.next-production', '.tmp', '.deploy-logs', '.vercel')
+    $copyArguments = @($FrontRoot, $StagingBuild, '/E', '/COPY:DAT', '/DCOPY:DAT', '/R:2', '/W:1', '/XJ', '/NFL', '/NDL', '/NP', '/XD') + $excludedDirectories
+    & robocopy.exe @copyArguments | Out-Null
+    if ($LASTEXITCODE -gt 7) { throw "Could not copy the frontend source into the centralized release workspace (robocopy exit code $LASTEXITCODE)." }
+    New-Item -ItemType Junction -Path (Join-Path $StagingBuild 'node_modules') -Target (Join-Path $FrontRoot 'node_modules') | Out-Null
+
+    Push-Location $StagingBuild
     try {
-        $env:RAHYAR_SERVER_BUILD_DIR = $StagingName
+        $env:RAHYAR_SERVER_BUILD_DIR = '.next'
         & npm.cmd run build:server
         if ($LASTEXITCODE -ne 0) { throw "Staged frontend build failed with exit code $LASTEXITCODE." }
     } finally {
         Remove-Item Env:\RAHYAR_SERVER_BUILD_DIR -ErrorAction SilentlyContinue
-        try {
-            $tsconfig = Get-Content -LiteralPath $TsconfigPath -Raw | ConvertFrom-Json
-            $tsconfig.include = @($tsconfig.include | Where-Object { $_ -notmatch '^\.next-server-staging[^/]*(/dev)?/types/' })
-            $json = ConvertTo-Json -InputObject $tsconfig -Depth 50
-            [IO.File]::WriteAllText($TsconfigPath, $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
-            if (Test-Path -LiteralPath $NextEnvPath) {
-                $nextEnv = Get-Content -LiteralPath $NextEnvPath -Raw
-                $nextEnv = [regex]::Replace($nextEnv, '(?m)^import "\./\.next-server-staging-[^"]*/types/routes\.d\.ts";', 'import "./.next/types/routes.d.ts";')
-                [IO.File]::WriteAllText($NextEnvPath, $nextEnv, [Text.UTF8Encoding]::new($false))
-            }
-        } finally {
-            # Next writes the selected distDir into generated TypeScript references.
-            # Restore exact bytes so a release build never leaves config edits behind.
-            [IO.File]::WriteAllBytes($TsconfigPath, $OriginalTsconfig)
-            if ($null -ne $OriginalNextEnv) {
-                [IO.File]::WriteAllBytes($NextEnvPath, $OriginalNextEnv)
-            } elseif (Test-Path -LiteralPath $NextEnvPath) {
-                Remove-Item -LiteralPath $NextEnvPath -Force
-            }
-        }
         Pop-Location
     }
 
-    $manifestPath = Join-Path $StagingBuild 'server\app-paths-manifest.json'
-    $buildIdPath = Join-Path $StagingBuild 'BUILD_ID'
+    $NextBuild = Join-Path $StagingBuild '.next'
+    $manifestPath = Join-Path $NextBuild 'server\app-paths-manifest.json'
+    $buildIdPath = Join-Path $NextBuild 'BUILD_ID'
     if (-not (Test-Path -LiteralPath $manifestPath) -or -not (Test-Path -LiteralPath $buildIdPath)) {
         throw 'The staged build is incomplete; the route manifest or build ID is missing.'
     }
@@ -185,25 +224,35 @@ try {
         }
     }
 
-    if (-not (Test-Path -LiteralPath $ActiveBuild)) { throw 'The current .next-server build is missing; refusing to publish without a rollback copy.' }
+    if (-not (Test-Path -LiteralPath $ActiveBuild)) { throw 'The current centralized frontend build is missing; refusing to publish without a rollback copy.' }
     New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
     $BackupBuild = Join-Path $BackupRoot (Get-TehranBackupName)
     if (Test-Path -LiteralPath $BackupBuild) { throw "Rollback folder already exists: $BackupBuild" }
 
     Stop-RahyarFrontend
+    Remove-ProjectJunction '.next-server' $ActiveBuild
     Move-Item -LiteralPath $ActiveBuild -Destination $BackupBuild
     $MovedPreviousBuild = $true
     Move-Item -LiteralPath $StagingBuild -Destination $ActiveBuild
     $InstalledNewBuild = $true
 
     Start-RahyarFrontend
+    $localDevListeners = @(Get-NetTCPConnection -State Listen -LocalPort 3015 -ErrorAction SilentlyContinue)
+    if ($localDevListeners.Count -eq 0) {
+        Remove-ProjectCompatibilityJunctions
+    } else {
+        Write-Warning 'The local frontend still owns port 3015, so its .next junction was left in place to avoid interrupting development.'
+        Remove-ProjectJunction '.next-server-backups' $BackupRoot
+        Remove-ProjectJunction '.deploy-logs' $LogRoot
+        Remove-ProjectJunction '.tmp' (Join-Path $FrontendOps 'temp')
+    }
     try {
         Remove-OldFrontendBackups
     } catch {
         Write-Warning "Could not prune old frontend release backups: $($_.Exception.Message)"
     }
     [pscustomobject]@{
-        PublishedBuild = (Get-Content -LiteralPath (Join-Path $ActiveBuild 'BUILD_ID') -Raw).Trim()
+        PublishedBuild = (Get-Content -LiteralPath (Join-Path $ActiveBuild '.next\BUILD_ID') -Raw).Trim()
         RollbackBuild = $BackupBuild
         VerifiedUrl = 'http://127.0.0.1:3115/login'
         StartupLog = $OutputLog
@@ -219,7 +268,12 @@ try {
             }
             if ($BackupBuild -and (Test-Path -LiteralPath $BackupBuild) -and -not (Test-Path -LiteralPath $ActiveBuild)) {
                 Move-Item -LiteralPath $BackupBuild -Destination $ActiveBuild
-                Start-RahyarFrontend
+                if (-not (Test-Path -LiteralPath (Join-Path $ActiveBuild '.next\BUILD_ID'))) {
+                    New-Item -ItemType Junction -Path (Join-Path $FrontRoot '.next-server') -Target $ActiveBuild | Out-Null
+                    Start-LegacyRahyarFrontend
+                } else {
+                    Start-RahyarFrontend
+                }
             }
         } catch {
             Write-Error "Automatic rollback could not restart the previous frontend: $($_.Exception.Message)"

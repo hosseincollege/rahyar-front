@@ -1,7 +1,13 @@
-import type { RahcomInfoField } from '@/components/rahcom/information';
+import type { RahcomInfoField } from '@/components/windows/information';
 
 export type RahcomMissionPopupKey = 'missionNumber' | 'description' | 'user' | 'startDate' | 'companions' | 'nodes' | 'distance';
 export type RahcomMissionPopupField = RahcomInfoField & { key: RahcomMissionPopupKey };
+
+export const rahcomMissionPersonKey = (value: string) => {
+  const normalized = value.normalize('NFKC').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و').replace(/\s+/g, ' ').trim();
+  const knownVariant = 'حسین مهرزادی منش'.normalize('NFKC').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و').replace(/\s+/g, ' ').trim();
+  return normalized === knownVariant ? 'حسین مهزادی منش' : normalized;
+};
 
 export const rahcomMissionPopupSourceHeaders: Record<RahcomMissionPopupKey, string> = {
   missionNumber: '\u0634\u0645\u0627\u0631\u0647 \u0645\u0623\u0645\u0648\u0631\u06cc\u062a',

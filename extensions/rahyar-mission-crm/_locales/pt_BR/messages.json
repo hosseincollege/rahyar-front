@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Extensão Rahyar"
+    "message": "Extensão Rahcom Rahyar"
   },
   "extensionDescription": {
     "message": "Transfere campos da missão para revisão no CRM e lê localmente o status do SolarWinds."
@@ -78,12 +78,15 @@
     "message": "As três guias estão conectadas nesta sessão."
   },
   "tabsNotConnected": {
-    "message": "Selecione as guias do Rahyar, SolarWinds e portal e conecte-as."
+    "message": "Mantenha abertas as abas Rahyar, SolarWinds e Portal. A conexão será automática."
   },
   "tabsNeedReload": {
     "message": "Recarregue as páginas do Rahyar, SolarWinds e portal e tente novamente."
   },
   "invalidTabs": {
     "message": "Escolha três guias diferentes dos sistemas corretos."
+  },
+  "solarLoginRequired": {
+    "message": "A sessão do SolarWinds expirou. Entre novamente e atualize a conexão."
   }
 }

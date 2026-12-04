@@ -1,6 +1,6 @@
 'use client';
 
-import { RahcomLocationIcon } from '@/components/rahcom/toolbar';
+import { RahcomLocationIcon } from '@/components/windows/toolbar';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 

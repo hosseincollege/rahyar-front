@@ -1,7 +1,7 @@
 'use client';
 
-import { RahcomTableCount } from '@/components/rahcom/table';
-import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/rahcom/data-list-layout';
+import { RahcomTableCount } from '@/components/windows/table';
+import { RahcomDataListLayout, RahcomDataListToolbar } from '@/components/windows/data-list-layout';
 import { DataTable } from '@/components/ui/data-table';
 
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -12,7 +12,7 @@ import { getAccessToken } from '@/lib/api-client';
 import { iranProvinces, rahcomApi } from '@/lib/api/rahcom/rahcom-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { RahcomInfoHeader, RahcomRowInfo, RahcomSiteIcon } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
-import { useBackupActionsPreference } from '@/components/rahcom/use-backup-actions-preference';
+import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
 
 type WorkbookSheet = { name: string; rows: string[][] };
 type BillWorkbook = { headers: string[]; rows: string[][] };

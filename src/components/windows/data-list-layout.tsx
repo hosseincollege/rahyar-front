@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArchiveRestore, Download, LoaderCircle, Plus, Search, Save, Settings2, Upload, WrapText, X } from 'lucide-react';
-import { RahcomToolbar } from '@/components/rahcom/toolbar';
-import { RahcomTableFrame } from '@/components/rahcom/table';
+import { RahcomToolbar } from '@/components/windows/toolbar';
+import { RahcomTableFrame } from '@/components/windows/table';
 
 type ToolbarAction = { label: string; onClick?: () => void; disabled?: boolean; busy?: boolean };
 

@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Extension Rahyar"
+    "message": "Extension Rahcom Rahyar"
   },
   "extensionDescription": {
     "message": "Transfère les champs de mission vers le CRM pour vérification et lit localement l’état SolarWinds."
@@ -78,12 +78,15 @@
     "message": "Les trois onglets sont connectés pour cette session."
   },
   "tabsNotConnected": {
-    "message": "Sélectionnez les onglets Rahyar, SolarWinds et portail, puis connectez-les."
+    "message": "Gardez ouverts les onglets Rahyar, SolarWinds et Portail. Ils seront connectés automatiquement."
   },
   "tabsNeedReload": {
     "message": "Rechargez les pages Rahyar, SolarWinds et portail, puis réessayez."
   },
   "invalidTabs": {
     "message": "Choisissez trois onglets différents des bons systèmes."
+  },
+  "solarLoginRequired": {
+    "message": "La session SolarWinds a expiré. Connectez-vous, puis actualisez la connexion."
   }
 }

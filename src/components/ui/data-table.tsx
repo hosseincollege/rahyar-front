@@ -1,2 +1,2 @@
 /** Backward-compatible shared table export. */
-export { RahcomTable as DataTable } from '@/components/rahcom/table';
+export { RahcomTable as DataTable } from '@/components/windows/table';

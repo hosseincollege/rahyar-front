@@ -15,7 +15,7 @@ import { MissionQuickActions, type MissionEntryMode } from './mission-quick-acti
 import { loadOrganizationModuleVisibility } from '@/lib/module-visibility';
 import { isReducedEdition } from '@/lib/product-edition';
 import { uiMessage } from '@/lib/ui-messages';
-import { getCharcoalShellStyle } from '@/components/rahcom/charcoal-shell';
+import { getCharcoalShellStyle } from '@/components/windows/charcoal-shell';
 import { ACCESS_TOKEN_KEY, AUTH_USER_STORAGE_KEY } from '@/lib/api-client';
 
 const SIDEBAR_COLLAPSED_KEY = 'rahyar-sidebar-collapsed';

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ChevronLeft, ChevronRight, Eye, FileImage, LoaderCircle, Upload } from 'lucide-react';
-import { RahcomDialog } from '@/components/rahcom/rahcom-dialog';
+import { RahcomDialog } from '@/components/windows/rahcom-dialog';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { uiMessage } from '@/lib/ui-messages';
 import {

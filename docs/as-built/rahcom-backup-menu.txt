@@ -6,4 +6,4 @@ The open/closed state is a per-user preference stored in the Rahyar user_prefere
 
 Schema and migration: rahyar-back/prisma/schema/auth-user.prisma and rahyar-back/prisma/migrations/20261120100000_add_rahcom_backup_actions_preference/migration.sql. Apply that migration before running the updated API against a database that does not yet have the column.
 
-Frontend implementation: rahyar-front/src/components/rahcom/use-backup-actions-preference.ts and the page components under src/app/(workspace)/(rahcom)/rahcom/{bill-identifiers,systems,sites}.
+Frontend implementation: rahyar-front/src/components/windows/use-backup-actions-preference.ts and the page components under src/app/(workspace)/(rahcom)/rahcom/{bill-identifiers,systems,sites}.

@@ -1,6 +1,6 @@
 'use client';
 
-import { RahcomToolbar } from '@/components/rahcom/toolbar';
+import { RahcomToolbar } from '@/components/windows/toolbar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Clock3, LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { usePreferences } from '@/components/providers/preferences-provider';
