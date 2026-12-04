@@ -1232,6 +1232,7 @@ settingsOptionTabs: "Guias da opção",
   missionCrmNumberNotReady: "O número da solicitação CRM ainda não está disponível. Salve o formulário do portal e tente novamente.",
   missionCrmNumberExists: "Este formulário do portal já tem um número de solicitação. Capture-o somente se pertencer a esta missão.",
   missionCrmNumberPending: "Uma transferência CRM anterior ainda aguarda o número. Se for a mesma missão, capture-o aqui; caso contrário, volte à linha anterior.",
+  missionCrmExtensionReloadRequired: "A extensão do Chrome não aceitou a nova tentativa. Recarregue a extensão em Extensões do Chrome e atualize as abas do Rahyar e do Portal. Anote os dados manuais não salvos no formulário do Portal antes de atualizá-lo.",
   missionCrmNumberConflict: "Esta linha do Rahyar já tem outro número. O número CRM não foi aplicado; revise o valor capturado.",
 } satisfies Record<UiMessage, string>;
 

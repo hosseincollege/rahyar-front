@@ -31,6 +31,7 @@ export type UiMessage =
   | "missionCrmNumberNotReady"
   | "missionCrmNumberExists"
   | "missionCrmNumberPending"
+  | "missionCrmExtensionReloadRequired"
   | "missionCrmNumberConflict"
   | "developmentDesignSpecs"
   | "developmentDesignSpecsTitle"

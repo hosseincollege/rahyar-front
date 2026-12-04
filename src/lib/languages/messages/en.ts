@@ -1249,6 +1249,7 @@ settingsOptionTabs: "Option tabs",
   missionCrmNumberNotReady: "The CRM request number is not available yet. Save the portal form, then try again.",
   missionCrmNumberExists: "This portal form already has a request number. Capture it only if it belongs to this mission.",
   missionCrmNumberPending: "A previous CRM transfer is still waiting for its number. If this is the same mission, capture it here; otherwise return to the earlier mission row.",
+  missionCrmExtensionReloadRequired: "The Chrome extension did not accept the retry. Reload the extension in Chrome Extensions, then refresh the Rahyar and Portal tabs. Note any unsaved manual entries in the Portal form before refreshing it.",
   missionCrmNumberConflict: "This Rahyar row already has a different number. The CRM number was not applied; review the captured value.",
 } satisfies Record<UiMessage, string>;
 

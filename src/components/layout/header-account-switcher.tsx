@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { UsersRound } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
 import { developmentApi, type DevelopmentAccount, type ImpersonationContext } from '@/lib/api/development-api';
-import { ApiError, setAccessToken } from '@/lib/api-client';
+import { ApiError, getAccessToken, setAccessToken, clearAccessToken } from '@/lib/api-client';
+import { refreshCurrentUser } from '@/lib/api/shared/auth-api';
 import { uiMessage } from '@/lib/ui-messages';
 
 export function HeaderAccountSwitcher({ userId, embedded = false }: { userId?: string; embedded?: boolean }) {
+  const router = useRouter();
   const { locale } = usePreferences();
   const [accounts, setAccounts] = useState<DevelopmentAccount[]>([]);
   const [impersonation, setImpersonation] = useState<ImpersonationContext | null>(null);
@@ -93,8 +96,17 @@ export function HeaderAccountSwitcher({ userId, embedded = false }: { userId?: s
     setSwitching(true); setSwitchFailed(false);
     try {
       const response = await developmentApi.switchAccount(accountId);
+      const previousToken = getAccessToken();
       setAccessToken(response.access_token);
-      window.location.assign('/rahcom');
+      try {
+        await refreshCurrentUser();
+        setOpen(false);
+        router.refresh();
+      } catch (error) {
+        if (previousToken) setAccessToken(previousToken);
+        else clearAccessToken();
+        throw error;
+      }
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) { setDenied(true); setOpen(false); }
       else setSwitchFailed(true);
@@ -106,8 +118,17 @@ export function HeaderAccountSwitcher({ userId, embedded = false }: { userId?: s
     setReturning(true); setReturnFailed(false);
     try {
       const response = await developmentApi.stopImpersonation();
+      const previousToken = getAccessToken();
       setAccessToken(response.access_token);
-      window.location.assign('/rahcom');
+      try {
+        await refreshCurrentUser();
+        setOpen(false);
+        router.refresh();
+      } catch (error) {
+        if (previousToken) setAccessToken(previousToken);
+        else clearAccessToken();
+        throw error;
+      }
     } catch {
       setReturnFailed(true);
       setReturning(false);

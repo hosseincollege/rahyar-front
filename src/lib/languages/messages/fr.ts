@@ -1229,6 +1229,7 @@ settingsOptionTabs: "Onglets de l option",
   missionCrmNumberNotReady: "Le numéro de demande CRM n’est pas encore disponible. Enregistrez le formulaire du portail puis réessayez.",
   missionCrmNumberExists: "Ce formulaire du portail contient déjà un numéro de demande. Récupérez-le uniquement s’il correspond à cette mission.",
   missionCrmNumberPending: "Un transfert CRM précédent attend encore son numéro. S’il s’agit de la même mission, récupérez-le ici ; sinon, revenez à la ligne précédente.",
+  missionCrmExtensionReloadRequired: "L’extension Chrome n’a pas accepté la nouvelle tentative. Rechargez l’extension dans les extensions Chrome, puis actualisez les onglets Rahyar et Portail. Notez toute saisie manuelle non enregistrée dans le formulaire du Portail avant de l’actualiser.",
   missionCrmNumberConflict: "Cette ligne Rahyar contient déjà un autre numéro. Le numéro CRM n’a pas été appliqué ; vérifiez la valeur récupérée.",
 } satisfies Record<UiMessage, string>;
 

@@ -1214,6 +1214,7 @@ settingsOptionTabs: "項目内のタブ",
   missionCrmNumberNotReady: "CRM 申請番号はまだありません。ポータルフォームを保存してから再試行してください。",
   missionCrmNumberExists: "このポータルフォームには申請番号がすでにあります。この出張の番号である場合にのみ取得してください。",
   missionCrmNumberPending: "前回の CRM 転送で番号の取得待ちです。同じ出張ならここで取得し、別の出張なら前の出張行に戻ってください。",
+  missionCrmExtensionReloadRequired: "Chrome 拡張機能が再試行を受け付けませんでした。Chrome の拡張機能ページで拡張機能を再読み込みし、Rahyar とポータルのタブを更新してください。ポータルフォームの未保存の手入力は、更新前に控えてください。",
   missionCrmNumberConflict: "この Rahyar 行には別の番号があります。CRM 番号は反映していません。取得した値を確認してください。",
 } satisfies Record<UiMessage, string>;
 

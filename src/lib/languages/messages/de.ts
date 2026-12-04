@@ -1230,6 +1230,7 @@ settingsOptionTabs: "Optionen-Tabs",
   missionCrmNumberNotReady: "Die CRM-Antragsnummer ist noch nicht verfügbar. Speichern Sie das Portalformular und versuchen Sie es erneut.",
   missionCrmNumberExists: "Dieses Portalformular enthält bereits eine Antragsnummer. Übernehmen Sie sie nur, wenn sie zu dieser Mission gehört.",
   missionCrmNumberPending: "Eine frühere CRM-Übertragung wartet noch auf ihre Nummer. Wenn dies dieselbe Mission ist, übernehmen Sie sie hier; andernfalls kehren Sie zur vorherigen Missionszeile zurück.",
+  missionCrmExtensionReloadRequired: "Die Chrome-Erweiterung hat den erneuten Versuch nicht angenommen. Laden Sie die Erweiterung unter Chrome-Erweiterungen neu und aktualisieren Sie anschließend die Rahyar- und Portal-Tabs. Notieren Sie nicht gespeicherte manuelle Eingaben im Portalformular, bevor Sie es aktualisieren.",
   missionCrmNumberConflict: "Diese Rahyar-Zeile enthält bereits eine andere Nummer. Die CRM-Nummer wurde nicht übernommen; prüfen Sie den erfassten Wert.",
 } satisfies Record<UiMessage, string>;
 

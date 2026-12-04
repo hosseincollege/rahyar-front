@@ -239,6 +239,28 @@ export async function getMyProfile(): Promise<MyProfile> {
   return response.user;
 }
 
+export async function refreshCurrentUser(): Promise<AuthUser> {
+  const profile = await getMyProfile();
+  const user: AuthUser = {
+    id: profile.id,
+    username: profile.username,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    name: getUserDisplayName(profile),
+    avatarUrl: profile.avatarUrl ?? null,
+    email: profile.email ?? undefined,
+    phone: profile.phone ?? undefined,
+    organizationId: profile.organizationId ?? null,
+  };
+  saveUser(user);
+  if (isBrowser()) {
+    window.dispatchEvent(new Event('auth:user-updated'));
+    window.dispatchEvent(new Event('auth:login'));
+    window.dispatchEvent(new Event('auth-state-changed'));
+  }
+  return user;
+}
+
 export async function updateMyProfile(data: UpdateMyProfile): Promise<MyProfile> {
   const response = await apiClient.patch<{ user: MyProfile }, UpdateMyProfile>('/auth/me', data);
   const cached = getCurrentUser();

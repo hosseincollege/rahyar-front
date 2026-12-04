@@ -4,17 +4,34 @@ export type MissionCrmTransferPayload = {
   retryPending?: boolean;
   requestType: string;
   description: string;
+  manager: string;
   user: string;
   missionField: string;
   startDate: string;
+  startTime: string;
   endDate: string;
+  endTime: string;
   originProvince: string;
   originCity: string;
+  destinationProvince: string;
+  destinationCity: string;
+  supervisor: string;
+  operationsExpert: string;
   jobDescription: string;
+  distance: string;
+  travelCost: string;
+  radius: string;
+  perDiem: string;
+  fourGTransfer: string;
+  transportCost: string;
+  accommodationCost: string;
+  vehicle: string;
+  companions: string;
+  nodes: string;
 };
 
 export type MissionCrmTransferResult = {
-  status: 'filled' | 'no-form' | 'multiple-forms' | 'no-fields' | 'failed' | 'no-extension' | 'rejected' | 'existing-number' | 'pending-number' | 'tabs-not-connected';
+  status: 'filled' | 'no-form' | 'multiple-forms' | 'no-fields' | 'failed' | 'no-extension' | 'rejected' | 'existing-number' | 'pending-number' | 'tabs-not-connected' | 'extension-reload-required';
   filledFields?: string[];
   unchangedFields?: string[];
   skippedFields?: string[];

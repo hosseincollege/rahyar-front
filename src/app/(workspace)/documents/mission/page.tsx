@@ -483,12 +483,47 @@ export default function DocumentsMissionPage() {
 
   const missionTransferField = (row: string[], key: string) => {
     const column = missionColumns.find((candidate) => candidate.key === key);
-    return column ? missionFieldValue(row, column) : '';
+    if (!column) return '';
+    const indexes = column.sourceIndexes ?? (column.sourceIndex === undefined ? [] : [column.sourceIndex]);
+    const sourceValue = indexes.map((index) => cellText(row[index])).find(Boolean) ?? '';
+    if (sourceValue) {
+      if (column.format === 'time') return timeWithMeridiem(sourceValue);
+      if (key === 'startDate' || key === 'endDate') return jalaliDate(sourceValue);
+      if (column.format === 'number') return String(numericCell(sourceValue) ?? sourceValue);
+      if (key === 'user' || key === 'companions') return missionParticipantNames(sourceValue).join('، ');
+      return sourceValue.trim();
+    }
+    // Keep known routing/location defaults, but never invent financial or
+    // distance-derived values when the source row has no explicit value.
+    if (['requestType', 'manager', 'missionField', 'originProvince', 'originCity', 'supervisor', 'operationsExpert', 'jobDescription'].includes(key)) {
+      return missionFieldValue(row, column);
+    }
+    return '';
   };
 
   const saveMissionRow = async (sourceIndex: number, fields: RahcomMissionPopupField[]) => {
     if (!list || selectedProvince !== provinceId || !canManage) throw new Error('ویرایش مأموریت در دسترس نیست.');
     if (sourceIndex < 0 || sourceIndex >= list.rows.length) throw new Error('رکورد مأموریت پیدا نشد؛ فهرست را دوباره بارگذاری کنید.');
+    const editedDate = normalizeDigits(fields.find((field) => field.key === 'startDate')?.value ?? '').trim().replace(/[.\-]/g, '/');
+    const editedPeople = [...new Set([
+      ...missionParticipantNames(fields.find((field) => field.key === 'user')?.value ?? ''),
+      ...missionParticipantNames(fields.find((field) => field.key === 'companions')?.value ?? ''),
+    ].map((person) => ({ person, key: missionPersonKey(person) })).filter((item) => item.key))];
+    const dateColumn = missionColumns.find((column) => column.key === 'startDate');
+    if (editedDate && dateColumn) {
+      const dateIndexes = dateColumn.sourceIndexes ?? (dateColumn.sourceIndex === undefined ? [] : [dateColumn.sourceIndex]);
+      for (let rowIndex = 0; rowIndex < list.rows.length; rowIndex += 1) {
+        if (rowIndex === sourceIndex) continue;
+        const otherDate = dateIndexes.map((index) => cellText(list.rows[rowIndex][index])).find(Boolean);
+        if (normalizeDigits(otherDate ?? '').trim().replace(/[.\-]/g, '/') !== editedDate) continue;
+        const otherPeople = missionColumns
+          .filter((column) => column.key === 'user' || column.key === 'companions')
+          .flatMap((column) => missionParticipantNames(missionFieldValue(list.rows[rowIndex], column)))
+          .map(missionPersonKey);
+        const collision = editedPeople.find((item) => otherPeople.includes(item.key));
+        if (collision) throw new Error(`برای ${collision.person} در تاریخ ${editedDate} مأموریت دیگری ثبت شده است. برای هر نفر در هر روز فقط یک مأموریت قابل ثبت است.`);
+      }
+    }
     setOperationError('');
     setBusy(true);
     try {
@@ -759,7 +794,7 @@ export default function DocumentsMissionPage() {
         </tr></thead>
         <tbody>{filteredRowEntries.map(({ row, index: sourceIndex }, rowIndex) => <tr key={`${row[0] ?? 'mission'}-${sourceIndex}`} className="border-t border-border text-foreground hover:bg-muted/40">
           <td className="p-2 text-center tabular-nums">{(rowIndex + 1).toLocaleString(locale)}</td>
-          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo icon="mission" missionPeople={missionPeople} missionKey={`${provinceId}:${sourceIndex}`} kind="mission" title={uiMessage(locale, 'hrRequestsMission')} onSaveMission={canManage ? (fields) => saveMissionRow(sourceIndex, fields) : undefined} onTransferMission={(handoffId, missionKey, retryPending) => transferMissionToCrm({ handoffId, missionKey, retryPending, requestType: missionTransferField(row, 'requestType'), description: missionTransferField(row, 'description'), user: missionTransferField(row, 'user'), missionField: missionTransferField(row, 'missionField'), startDate: missionTransferField(row, 'startDate'), endDate: missionTransferField(row, 'endDate'), originProvince: missionTransferField(row, 'originProvince'), originCity: missionTransferField(row, 'originCity'), jobDescription: missionTransferField(row, 'jobDescription') })} onCaptureMissionNumber={canManage ? captureMissionNumberFromCrm : undefined} onCompleteMissionHandoff={canManage ? completeMissionNumberHandoff : undefined} fields={getRahcomMissionPopupFields(missionColumns.map((column) => ({ key: column.key as RahcomMissionPopupField['key'], label: column.label, value: missionFieldValue(row, column) || '—' })))} /></td>
+          <td className="w-9 px-1 py-1 text-center"><RahcomRowInfo icon="mission" missionPeople={missionPeople} missionKey={`${provinceId}:${sourceIndex}`} kind="mission" title={uiMessage(locale, 'hrRequestsMission')} onSaveMission={canManage ? (fields) => saveMissionRow(sourceIndex, fields) : undefined} onTransferMission={(handoffId, missionKey, retryPending) => transferMissionToCrm({ handoffId, missionKey, retryPending, requestType: missionTransferField(row, 'requestType'), description: missionTransferField(row, 'description'), manager: missionTransferField(row, 'manager'), user: missionTransferField(row, 'user'), missionField: missionTransferField(row, 'missionField'), startDate: missionTransferField(row, 'startDate'), startTime: missionTransferField(row, 'startTime'), endDate: missionTransferField(row, 'endDate'), endTime: missionTransferField(row, 'endTime'), originProvince: missionTransferField(row, 'originProvince'), originCity: missionTransferField(row, 'originCity'), destinationProvince: missionTransferField(row, 'destinationProvince'), destinationCity: missionTransferField(row, 'destinationCity'), supervisor: missionTransferField(row, 'supervisor'), operationsExpert: missionTransferField(row, 'operationsExpert'), jobDescription: missionTransferField(row, 'jobDescription'), distance: missionTransferField(row, 'distance'), travelCost: missionTransferField(row, 'travelCost'), radius: missionTransferField(row, 'radius'), perDiem: missionTransferField(row, 'perDiem'), fourGTransfer: missionTransferField(row, 'fourGTransfer'), transportCost: missionTransferField(row, 'transportCost'), accommodationCost: missionTransferField(row, 'accommodationCost'), vehicle: missionTransferField(row, 'vehicle'), companions: missionTransferField(row, 'companions'), nodes: missionTransferField(row, 'nodes') })} onCaptureMissionNumber={canManage ? captureMissionNumberFromCrm : undefined} onCompleteMissionHandoff={canManage ? completeMissionNumberHandoff : undefined} fields={getRahcomMissionPopupFields(missionColumns.map((column) => ({ key: column.key as RahcomMissionPopupField['key'], label: column.label, value: missionFieldValue(row, column) || '—' })))} /></td>
           <td className="whitespace-nowrap p-2" title={cellText(row[missionStatusIndex])}>{cellText(row[missionStatusIndex]) || '—'}</td>
           {visibleMissionColumns.map((column) => { const value = missionFieldValue(row, column); return <td key={column.key} className={`max-w-72 p-2 ${wrap ? 'whitespace-normal' : 'truncate whitespace-nowrap'}`} title={value}>{value || '—'}</td>; })}
         </tr>)}</tbody>

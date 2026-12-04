@@ -33,6 +33,7 @@ export default function WorkspaceLayout({
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [isAllowed, setIsAllowed] = useState(false)
   const [isGuestMode, setIsGuestMode] = useState(false)
+  const [sessionUserId, setSessionUserId] = useState<string | null>(null)
 
   const isPublicPath = useMemo(() => {
     if (!pathname) return false
@@ -46,6 +47,7 @@ export default function WorkspaceLayout({
     function checkAccess() {
       if (isPublicPath) {
         setIsGuestMode(false)
+        setSessionUserId(null)
         setIsAllowed(true)
         setIsCheckingAuth(false)
         return
@@ -74,6 +76,7 @@ export default function WorkspaceLayout({
 
       if (!hasOfficialSession && !hasGuestSession) {
         setIsGuestMode(false)
+        setSessionUserId(null)
         setIsAllowed(false)
         setIsCheckingAuth(false)
         router.replace('/')
@@ -89,6 +92,7 @@ export default function WorkspaceLayout({
       }
 
       setIsGuestMode(hasGuestSession && !hasOfficialSession)
+      setSessionUserId(hasOfficialSession ? currentUser?.id ?? null : 'guest')
       setIsAllowed(true)
       setIsCheckingAuth(false)
     }
@@ -168,7 +172,7 @@ export default function WorkspaceLayout({
       data-guest-mode={isGuestMode ? 'true' : 'false'}
       data-read-only={isGuestMode ? 'true' : 'false'}
     >
-      <AppShell>
+      <AppShell key={sessionUserId ?? 'guest'}>
         {children}
       </AppShell>
     </div>

@@ -68,9 +68,16 @@ async function fillMissionForm(payload) {
   const manualFields = [];
 
   for (const [field, value] of [
+    ['manager', payload.manager],
     ['user', payload.user],
     ['originProvince', payload.originProvince],
     ['originCity', payload.originCity],
+    ['destinationProvince', payload.destinationProvince],
+    ['destinationCity', payload.destinationCity],
+    ['supervisor', payload.supervisor],
+    ['operationsExpert', payload.operationsExpert],
+    ['companions', payload.companions],
+    ['nodes', payload.nodes],
   ]) {
     if (value?.trim()) manualFields.push(field);
   }
@@ -95,15 +102,91 @@ async function fillMissionForm(payload) {
     return { formMatched: true, status: 'failed', filledFields, unchangedFields, skippedFields, manualFields };
   }
 
-  setTextField(formDocument, 'new_description_i', payload.description, 'description', filledFields, unchangedFields, skippedFields);
-  setJalaliDate(formDocument, 'new_startmission_iDateInput_Persian', payload.startDate, 'startDate', filledFields, unchangedFields, skippedFields);
-  setJalaliDate(formDocument, 'new_endmission_iDateInput_Persian', payload.endDate, 'endDate', filledFields, unchangedFields, skippedFields);
-  setExactSelect(formDocument, 'new_jobdescription_i', payload.jobDescription, 'jobDescription', filledFields, unchangedFields, skippedFields);
+  setTextField(formDocument, 'new_description_i', payload.description, 'description', filledFields, unchangedFields, skippedFields, true);
+  setJalaliDate(formDocument, 'new_startmission_iDateInput_Persian', payload.startDate, 'startDate', filledFields, unchangedFields, skippedFields, true);
+  setJalaliDate(formDocument, 'new_endmission_iDateInput_Persian', payload.endDate, 'endDate', filledFields, unchangedFields, skippedFields, true);
+  await waitForTimeInputs(formDocument);
+  setTimeField(formDocument, 'new_startmission_iTimeInput', payload.startTime, 'startTime', filledFields, unchangedFields, skippedFields);
+  setTimeField(formDocument, 'new_endmission_iTimeInput', payload.endTime, 'endTime', filledFields, unchangedFields, skippedFields);
+  setExactSelect(formDocument, 'new_jobdescription_i', payload.jobDescription, 'jobDescription', filledFields, unchangedFields, skippedFields, true);
+  setNumericField(formDocument, 'new_approximatedistanceset_i', payload.distance, 'distance', filledFields, unchangedFields, skippedFields, true);
+  setExactNumericSelect(formDocument, 'new_travelcosts_i', payload.travelCost, 'travelCost', filledFields, unchangedFields, skippedFields);
+  setExactSelect(formDocument, 'new_missionradius_i', payload.radius, 'radius', filledFields, unchangedFields, skippedFields, true);
+  setExactNumericSelect(formDocument, 'new_missionbenefit_i', payload.perDiem, 'perDiem', filledFields, unchangedFields, skippedFields);
+  setNumericField(formDocument, 'new_transitioncostsforinstallation4g_i', payload.fourGTransfer, 'fourGTransfer', filledFields, unchangedFields, skippedFields, true);
+  setNumericField(formDocument, 'new_approximatecostoftransportation_i', payload.transportCost, 'transportCost', filledFields, unchangedFields, skippedFields, true);
+  setNumericField(formDocument, 'new_accommodationcost_i', payload.accommodationCost, 'accommodationCost', filledFields, unchangedFields, skippedFields, true);
+  setExactSelect(formDocument, 'new_vehiclecostsrial_i', payload.vehicle, 'vehicle', filledFields, unchangedFields, skippedFields, true);
 
   if (!filledFields.length && !unchangedFields.length) {
     return { formMatched: true, status: 'no-fields', filledFields, unchangedFields, skippedFields, manualFields };
   }
   return { formMatched: true, status: 'filled', filledFields, unchangedFields, skippedFields, manualFields };
+}
+
+async function waitForTimeInputs(doc, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() <= deadline) {
+    const start = doc.getElementById('new_startmission_iTimeInput');
+    const end = doc.getElementById('new_endmission_iTimeInput');
+    if (start && end && !start.disabled && !end.disabled) return true;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
+function setTimeField(doc, id, rawValue, key, filled, unchanged, skipped) {
+  const value = normalizeDigits(String(rawValue ?? '')).trim().replace(/\s+/g, ' ').toUpperCase();
+  if (!value) return;
+  const input = doc.getElementById(id);
+  if (!input || input.tagName !== 'INPUT' || input.disabled || input.readOnly) {
+    skipped.push(key);
+    return;
+  }
+  const currentValue = normalizeDigits(input.value).trim().replace(/\s+/g, ' ').toUpperCase();
+  if (currentValue === value) {
+    unchanged.push(key);
+    return;
+  }
+  // CRM initializes both mission times to its own default. The selected Rahyar
+  // mission's explicit start/end times are authoritative for this transfer.
+  input.value = value;
+  dispatchValueEvents(input);
+  filled.push(key);
+}
+
+function setNumericField(doc, id, rawValue, key, filled, unchanged, skipped, replaceExisting = false) {
+  const raw = normalizeDigits(String(rawValue ?? '')).trim();
+  if (!raw) return;
+  const value = raw.replace(/[\s,٬،]/g, '');
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) {
+    skipped.push(key);
+    return;
+  }
+  setTextField(doc, id, value, key, filled, unchanged, skipped, replaceExisting);
+}
+
+function setExactNumericSelect(doc, id, rawValue, key, filled, unchanged, skipped) {
+  const raw = normalizeDigits(String(rawValue ?? '')).trim();
+  if (!raw) return;
+  const target = raw.replace(/[^\d.-]/g, '');
+  const select = doc.getElementById(id);
+  if (!select || select.tagName !== 'SELECT' || select.disabled || !target) {
+    skipped.push(key);
+    return;
+  }
+  const option = [...select.options].find((candidate) => normalizeDigits(candidate.textContent ?? '').replace(/[^\d.-]/g, '') === target);
+  if (!option) {
+    skipped.push(key);
+    return;
+  }
+  if (select.value === option.value) {
+    unchanged.push(key);
+    return;
+  }
+  select.value = option.value;
+  dispatchValueEvents(select);
+  filled.push(key);
 }
 
 function findMissionFormDocument(root) {
@@ -123,7 +206,7 @@ function findMissionFormDocument(root) {
   return null;
 }
 
-function setTextField(doc, id, rawValue, key, filled, unchanged, skipped) {
+function setTextField(doc, id, rawValue, key, filled, unchanged, skipped, replaceExisting = false) {
   const value = normalizeDigits(String(rawValue ?? '')).trim();
   if (!value) return;
   const input = doc.getElementById(id);
@@ -132,7 +215,12 @@ function setTextField(doc, id, rawValue, key, filled, unchanged, skipped) {
     return;
   }
   if (input.value.trim()) {
-    (input.value.trim() === value ? unchanged : skipped).push(key);
+    if (input.value.trim() === value) unchanged.push(key);
+    else if (replaceExisting) {
+      input.value = value;
+      dispatchValueEvents(input);
+      filled.push(key);
+    } else skipped.push(key);
     return;
   }
   input.value = value;
@@ -140,7 +228,7 @@ function setTextField(doc, id, rawValue, key, filled, unchanged, skipped) {
   filled.push(key);
 }
 
-function setJalaliDate(doc, id, rawValue, key, filled, unchanged, skipped) {
+function setJalaliDate(doc, id, rawValue, key, filled, unchanged, skipped, replaceExisting = false) {
   const value = normalizeDigits(String(rawValue ?? '')).trim().replace(/-/g, '/');
   if (!value) return;
   const input = doc.getElementById(id);
@@ -149,7 +237,12 @@ function setJalaliDate(doc, id, rawValue, key, filled, unchanged, skipped) {
     return;
   }
   if (input.value.trim()) {
-    (normalizeDigits(input.value.trim()).replace(/-/g, '/') === value ? unchanged : skipped).push(key);
+    if (normalizeDigits(input.value.trim()).replace(/-/g, '/') === value) unchanged.push(key);
+    else if (replaceExisting) {
+      input.value = value;
+      dispatchValueEvents(input);
+      filled.push(key);
+    } else skipped.push(key);
     return;
   }
   input.value = value;

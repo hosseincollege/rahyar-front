@@ -83,8 +83,9 @@ async function loadSelection() {
   const saved = await chrome.storage.session.get(selectedKey);
   const selection = saved[selectedKey];
   const connected = (await chrome.storage.session.get(connectedKey))[connectedKey];
-  const chosen = Array.isArray(selection) ? selection : selection?.solarTabId === connected?.solar ? selection.devices : [];
-  selectedIds = new Set((chosen ?? []).map((device) => device.nodeId));
+  const sameSolarTab = Number.isInteger(connected?.solar) && selection?.solarTabId === connected.solar;
+  const chosen = Array.isArray(selection) ? selection : sameSolarTab && Array.isArray(selection?.devices) ? selection.devices : [];
+  selectedIds = new Set(chosen.filter((device) => device && typeof device.nodeId === 'string').map((device) => device.nodeId));
   renderSelectionCount();
 }
 

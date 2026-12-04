@@ -173,6 +173,9 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   const [historySystem, setHistorySystem] = useState<RahcomSystem | null>(null);
   const [selectedRoadCode, setSelectedRoadCode] = useState('');
   const [roadCodeLegendOpen, setRoadCodeLegendOpen] = useState(false);
+  const [roadCodeToolbarTarget, setRoadCodeToolbarTarget] = useState<HTMLElement | null>(null);
+  const roadCodeButtonRef = useRef<HTMLButtonElement>(null);
+  const [roadCodeLegendPosition, setRoadCodeLegendPosition] = useState<{ top: number; right: number } | null>(null);
   const [systemsError, setSystemsError] = useState('');
   const { resolvedTheme } = useTheme();
   const { locale } = usePreferences();
@@ -1008,6 +1011,21 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   }, [locating, locationError, onLocationStatusChange]);
 
   useEffect(() => {
+    setRoadCodeToolbarTarget(document.getElementById('rahcom-map-road-code-toolbar-slot'));
+  }, []);
+
+  useEffect(() => {
+    if (!roadCodeLegendOpen) return;
+    const closeOnViewportChange = () => { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); };
+    window.addEventListener('resize', closeOnViewportChange);
+    window.addEventListener('scroll', closeOnViewportChange, true);
+    return () => {
+      window.removeEventListener('resize', closeOnViewportChange);
+      window.removeEventListener('scroll', closeOnViewportChange, true);
+    };
+  }, [roadCodeLegendOpen]);
+
+  useEffect(() => {
     if (!routeSystem) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setRouteSystem(null); };
     window.addEventListener('keydown', closeOnEscape);
@@ -1027,20 +1045,24 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       {zoomLevel !== null && <div aria-label={`${locale === 'fa' ? 'مرحلهٔ زوم' : 'Zoom level'} ${zoomLevel}`} className="pointer-events-none absolute left-3 top-3 z-[800] rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
         {zoomLevel}
       </div>}
-      <div className="absolute right-3 top-3 z-[800]">
-        <button type="button" aria-expanded={roadCodeLegendOpen} aria-controls="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} title={t('rahcomRoadCodeDetails')} onClick={() => setRoadCodeLegendOpen((open) => !open)} className={`grid size-9 place-items-center rounded-full border shadow-sm backdrop-blur transition-colors ${roadCodeLegendOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background/90 text-foreground hover:bg-muted'}`}>
-          <Route size={18} aria-hidden="true" />
-        </button>
-        {roadCodeLegendOpen && <section id="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} dir="rtl" className="absolute end-0 top-11 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-xl backdrop-blur">
+      {roadCodeToolbarTarget && createPortal(<button ref={roadCodeButtonRef} type="button" aria-expanded={roadCodeLegendOpen} aria-controls="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} title={t('rahcomRoadCodeDetails')} onClick={() => {
+        if (roadCodeLegendOpen) { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); return; }
+        const bounds = roadCodeButtonRef.current?.getBoundingClientRect();
+        if (bounds) setRoadCodeLegendPosition({ top: bounds.bottom + 8, right: Math.max(8, window.innerWidth - bounds.right) });
+        setRoadCodeLegendOpen(true);
+      }} className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors ${roadCodeLegendOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:bg-muted'}`}>
+        <Route size={18} aria-hidden="true" />
+      </button>, roadCodeToolbarTarget)}
+      {roadCodeLegendOpen && roadCodeLegendPosition && createPortal(<section id="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} dir="rtl" style={{ position: 'fixed', top: roadCodeLegendPosition.top, right: roadCodeLegendPosition.right }} className="z-[1200] w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl">
           <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
             <div className="min-w-0">
               <h2 className="truncate text-sm font-semibold">{t('rahcomRoadCodeDetails')}</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('rahcomRoadCode')}: {roadCodeLegend.length}</p>
             </div>
-            <button type="button" aria-label={t('closeSidebar')} onClick={() => setRoadCodeLegendOpen(false)} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} aria-hidden="true" /></button>
+            <button type="button" aria-label={t('closeSidebar')} onClick={() => { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} aria-hidden="true" /></button>
           </header>
           <div className="max-h-64 overflow-y-auto p-1.5">
-            {roadCodeLegend.length ? roadCodeLegend.map(({ code, count, color }) => <button key={code} type="button" onClick={() => { setSelectedRoadCode(code); setRoadCodeLegendOpen(false); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-muted">
+            {roadCodeLegend.length ? roadCodeLegend.map(({ code, count, color }) => <button key={code} type="button" onClick={() => { setSelectedRoadCode(code); setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-muted">
               <span className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                 <bdi dir="ltr" className="font-mono font-semibold" style={{ color }}>{code}</bdi>
@@ -1048,8 +1070,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
               <span className="shrink-0 text-xs text-muted-foreground">{count.toLocaleString(locale)} {t('rahcomSystemsCount')}</span>
             </button>) : <p className="px-2.5 py-3 text-xs text-muted-foreground">{t('rahcomSystemsCount')}: 0</p>}
           </div>
-        </section>}
-      </div>
+        </section>, document.body)}
       {routeSystem ? <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-transparent p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setRouteSystem(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="rahcom-map-route-title" className="w-full max-w-xs rounded-2xl border border-border bg-card p-3 shadow-2xl">
           <div className="flex items-start justify-between gap-3">

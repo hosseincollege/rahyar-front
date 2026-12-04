@@ -478,6 +478,7 @@ export function RahcomSectionPage({ section }: { section: RahcomSection }) {
           </div>}
         </div>
         {section === 'map' && <div className="contents">
+          <span id="rahcom-map-road-code-toolbar-slot" className="inline-flex shrink-0" />
           {province !== 'all' && <button type="button" aria-pressed={focusProvince} aria-label={uiMessage(locale, 'rahcomFocusProvince')} title={uiMessage(locale, 'rahcomFocusProvince')} onClick={() => {
               const enabled = !focusProvince;
               setFocusProvince(enabled);

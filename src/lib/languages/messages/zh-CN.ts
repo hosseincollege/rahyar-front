@@ -1201,6 +1201,7 @@ settingsOptionTabs: "选项标签页",
   missionCrmNumberNotReady: "CRM 请求编号尚不可用。请先保存门户表单，再重试。",
   missionCrmNumberExists: "此门户表单已有请求编号。仅当该编号属于此差旅时才获取。",
   missionCrmNumberPending: "上一次 CRM 传输仍在等待编号。如果这是同一条差旅，请在此获取；否则请返回之前的差旅行。",
+  missionCrmExtensionReloadRequired: "Chrome 扩展程序未接受重试。请在 Chrome 扩展程序页面重新加载扩展，然后刷新 Rahyar 和门户网站标签页。刷新门户表单前，请记下尚未保存的手动输入内容。",
   missionCrmNumberConflict: "此 Rahyar 行已有不同编号。未应用 CRM 编号，请检查获取的值。",
 } satisfies Record<UiMessage, string>;
 

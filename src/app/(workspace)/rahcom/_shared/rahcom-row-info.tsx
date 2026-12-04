@@ -204,7 +204,10 @@ export function RahcomRowInfoHost() {
     setMissionNumberCaptureStatus('');
     try {
       const missionKey = popup.missionKey || JSON.stringify(popup.fields.map((field) => `${field.label}:${field.value}`));
-      const result = await popup.onTransferMission(handoffId, missionKey, retryPending);
+      const transferResult = await popup.onTransferMission(handoffId, missionKey, retryPending);
+      const result = retryPending && transferResult.status === 'pending-number'
+        ? { status: 'extension-reload-required' as const }
+        : transferResult;
       setMissionTransferResult(result);
       const reusableHandoffId = result.status === 'filled' || result.status === 'no-fields'
         ? handoffId
@@ -408,6 +411,7 @@ export function RahcomRowInfoHost() {
             'tabs-not-connected': 'missionCrmTabsNotConnected',
             'existing-number': 'missionCrmNumberExists',
             'pending-number': 'missionCrmNumberPending',
+            'extension-reload-required': 'missionCrmExtensionReloadRequired',
           } as const)[missionTransferResult.status])}</p>
           {pendingRecoveryHandoffId && <button type="button" onClick={() => void captureMissionNumber(pendingRecoveryHandoffId)} disabled={missionNumberCaptureBusy} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmCaptureNumber')}</button>}
           {missionTransferResult.status === 'existing-number' && popup.onCaptureMissionNumber && <button type="button" onClick={() => void captureMissionNumber('')} disabled={missionNumberCaptureBusy} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmCaptureNumber')}</button>}
@@ -415,7 +419,7 @@ export function RahcomRowInfoHost() {
             <input value={manualMissionNumber} onChange={(event) => setManualMissionNumber(event.target.value)} inputMode="text" autoComplete="off" aria-label={uiMessage(locale, 'missionCrmEnterNumber')} placeholder={uiMessage(locale, 'missionCrmEnterNumber')} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground" />
             <button type="button" onClick={stageManualMissionNumber} disabled={!manualMissionNumber.trim()} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmUseNumber')}</button>
           </div>}
-          {missionTransferResult.status === 'pending-number' && <button type="button" onClick={() => void transferMission(true)} disabled={missionTransferBusy} className="rounded-md border border-destructive/40 px-2 py-1 text-xs font-medium text-destructive disabled:opacity-50">{uiMessage(locale, 'missionCrmRetryTransfer')}</button>}
+          {['pending-number', 'extension-reload-required', 'existing-number'].includes(missionTransferResult.status) && <button type="button" onClick={() => void transferMission(true)} disabled={missionTransferBusy} className="rounded-md border border-destructive/40 px-2 py-1 text-xs font-medium text-destructive disabled:opacity-50">{uiMessage(locale, 'missionCrmRetryTransfer')}</button>}
           {missionTransferResult.manualFields?.length ? <p className="text-muted-foreground">{uiMessage(locale, 'missionCrmTransferManualFields')}</p> : null}
         </div>}
         {missionNumberCaptureBusy && <p role="status" className="mt-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">{uiMessage(locale, 'missionCrmTransferWorking')}</p>}

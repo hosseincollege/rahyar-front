@@ -1209,6 +1209,7 @@ settingsOptionTabs: "علامات تبويب الخيار",
   missionCrmNumberNotReady: "رقم طلب CRM غير متاح بعد. احفظ نموذج البوابة ثم حاول مرة أخرى.",
   missionCrmNumberExists: "يحتوي نموذج البوابة على رقم طلب بالفعل. التقطه فقط إذا كان يخص هذه المهمة.",
   missionCrmNumberPending: "لا يزال رقم CRM من نقل سابق بانتظار الالتقاط. إذا كانت هذه المهمة نفسها، فالتقطه هنا؛ وإلا فارجع إلى صف المهمة السابقة.",
+  missionCrmExtensionReloadRequired: "لم يقبل امتداد Chrome إعادة المحاولة. أعد تحميل الامتداد من صفحة امتدادات Chrome، ثم حدّث صفحتي رهیار والبوابة. دوّن أي إدخالات يدوية غير محفوظة في نموذج البوابة قبل تحديثه.",
   missionCrmNumberConflict: "يحتوي صف Rahyar هذا على رقم مختلف. لم يُستبدل الرقم؛ راجع القيمة الملتقطة.",
 } satisfies Record<UiMessage, string>;
 

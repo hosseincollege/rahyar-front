@@ -395,8 +395,10 @@ export function TopHeader({
 
     const handleAuthChange = () => {
       setUser(getCurrentUser());
+      refreshOrganizationBranding();
     };
 
+    window.addEventListener('auth:login', handleAuthChange);
     window.addEventListener('auth:logout', handleAuthChange);
     window.addEventListener('auth:user-updated', handleAuthChange);
     window.addEventListener('storage', handleAuthChange);
@@ -406,6 +408,7 @@ export function TopHeader({
     );
 
     return () => {
+      window.removeEventListener('auth:login', handleAuthChange);
       window.removeEventListener(
         'auth:logout',
         handleAuthChange

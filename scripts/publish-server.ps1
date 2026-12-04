@@ -168,7 +168,9 @@ function Remove-ProjectJunction {
     if (-not (Test-Path -LiteralPath $linkPath)) { return }
     $item = Get-Item -LiteralPath $linkPath -Force
     if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.LinkType -ne 'Junction') {
-        throw "Refusing to remove a non-junction project path: $linkPath"
+        # Older checkouts can still contain ordinary local build/cache folders.
+        # Preserve them; only remove verified compatibility junctions.
+        return
     }
     $target = [IO.Path]::GetFullPath(($item.Target -join ''))
     if (-not $target.Equals([IO.Path]::GetFullPath($ExpectedTarget), [StringComparison]::OrdinalIgnoreCase)) {
