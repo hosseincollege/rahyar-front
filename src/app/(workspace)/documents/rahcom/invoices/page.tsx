@@ -14,6 +14,8 @@ import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-i
 import { RahcomInvoiceAttachments } from './rahcom-invoice-attachments';
 import { getAccessToken } from '@/lib/api-client';
 import { formatJalaliDate } from '@/lib/api/rahcom/jalali-date';
+import { developmentApi } from '@/lib/api/development-api';
+import { saveProvinceWorkbookBackup } from '@/lib/api/province-workbook-backup';
 
 const jalaliMonthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
@@ -66,6 +68,7 @@ export default function RahcomInvoicesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -120,13 +123,20 @@ export default function RahcomInvoicesPage() {
     XLSX.writeFile(workbook, 'فاکتورهای-رهکام-اصفهان.xlsx');
   }, [filteredRows, invoiceList, invoiceDateIndex, invoiceStatusIndex]);
 
-  const downloadBackup = useCallback(() => {
-    if (!invoiceList) return;
+  const downloadBackup = useCallback(async () => {
+    if (!invoiceList || backupBusy) return;
+    setBackupBusy(true);
+    setError('');
+    try {
+    await developmentApi.createModuleBackup('invoices');
     const workbook = XLSX.utils.book_new();
     const rows = invoiceList.rows.map((row) => row.map((cell, index) => index === invoiceDateIndex ? normalizeInvoiceDate(cell) : cell));
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([invoiceList.headers, ...rows]), 'Invoices');
-    XLSX.writeFile(workbook, 'ESF-invoices.xlsx');
-  }, [invoiceList, invoiceDateIndex]);
+    await saveProvinceWorkbookBackup('invoices', workbook);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : locale === 'fa' ? 'ذخیره پشتیبان ناموفق بود.' : 'Backup save failed.');
+    } finally { setBackupBusy(false); }
+  }, [invoiceList, invoiceDateIndex, backupBusy, locale]);
 
   const restoreBackup = useCallback(async () => {
     if (restoreBusy || province !== 'isfahan' || !canManageInvoices) return;
@@ -179,7 +189,7 @@ export default function RahcomInvoicesPage() {
       wrap={{ label: uiMessage(locale, 'rahcomWrapLongTableText'), singleLineLabel: uiMessage(locale, 'rahcomKeepTableTextSingleLine'), pressed: wrapTableText, onToggle: () => setWrapTableText((value) => !value) }}
       download={{ label: uiMessage(locale, 'solarDownloadExcel'), onClick: downloadDisplayedTable, disabled: !invoiceList }}
       search={{ value: query, onChange: setQuery, placeholder: uiMessage(locale, 'rahcomInvoicesSearch'), label: uiMessage(locale, 'rahcomInvoicesSearch') }}
-      backup={{ open: backupActionsOpen, onToggle: toggleBackupActions, label: uiMessage(locale, 'rahcomSaveSystemsBackup'), save: { label: uiMessage(locale, 'rahcomSaveSystemsBackup'), onClick: downloadBackup, disabled: !invoiceList }, restore: { label: uiMessage(locale, 'rahcomRestoreSystemsBackup'), onClick: () => void restoreBackup(), disabled: loading || restoreBusy || province !== 'isfahan' || !canManageInvoices, busy: restoreBusy } }}
+      backup={{ open: backupActionsOpen, onToggle: toggleBackupActions, label: uiMessage(locale, 'rahcomSaveSystemsBackup'), save: { label: uiMessage(locale, 'rahcomSaveSystemsBackup'), onClick: () => void downloadBackup(), disabled: !invoiceList, busy: backupBusy }, restore: { label: uiMessage(locale, 'rahcomRestoreSystemsBackup'), onClick: () => void restoreBackup(), disabled: loading || restoreBusy || province !== 'isfahan' || !canManageInvoices, busy: restoreBusy } }}
     />}
     isLoading={loading}
     loadingMessage={uiMessage(locale, 'reportsLoading')}

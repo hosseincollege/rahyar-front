@@ -7,9 +7,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     void connectTabs(message.tabs, sender).then(sendResponse).catch(() => sendResponse({ status: 'invalid-tabs' }));
     return true;
   }
-  if (message?.type !== 'RAHYAR_MISSION_TRANSFER' && message?.type !== 'RAHYAR_CAPTURE_MISSION_NUMBER' && message?.type !== 'RAHYAR_COMPLETE_MISSION_NUMBER_HANDOFF') return undefined;
+  if (message?.type !== 'RAHYAR_MISSION_TRANSFER' && message?.type !== 'RAHYAR_CAPTURE_MISSION_NUMBER' && message?.type !== 'RAHYAR_COMPLETE_MISSION_NUMBER_HANDOFF' && message?.type !== 'RAHYAR_GET_SOLAR_STATUS_LISTS') return undefined;
   if (!sender.url || new URL(sender.url).origin !== RAHYAR_ORIGIN) { sendResponse({ status: 'rejected' }); return undefined; }
-  const task = message.type === 'RAHYAR_MISSION_TRANSFER'
+  const task = message.type === 'RAHYAR_GET_SOLAR_STATUS_LISTS'
+    ? readSolarStatusLists(sender.tab?.id)
+    : message.type === 'RAHYAR_MISSION_TRANSFER'
     ? transferToOpenCrm(message.payload, sender.tab?.id)
     : message.type === 'RAHYAR_CAPTURE_MISSION_NUMBER'
       ? captureMissionNumber(sender.tab?.id, message.handoffId)
@@ -17,6 +19,44 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   void task.then(sendResponse).catch(() => sendResponse({ status: 'failed' }));
   return true;
 });
+
+async function readSolarStatusLists(sourceRahyarTabId) {
+  if (!Number.isInteger(sourceRahyarTabId)) return { status: 'rejected' };
+  const connection = await getValidConnection();
+  const solarTabIds = [];
+  if (connection?.rahyar === sourceRahyarTabId) solarTabIds.push(connection.solar);
+
+  // Solar status capture is independent of the CRM handoff. Resolve the
+  // currently open SolarWinds page on demand so this button works even when
+  // the user has not opened the extension popup to pair all three tabs.
+  const solarTabs = await chrome.tabs.query({ url: `${ALLOWED_ORIGINS.solar}/*` });
+  solarTabs
+    .filter((tab) => Number.isInteger(tab.id) && tab.url && new URL(tab.url).origin === ALLOWED_ORIGINS.solar)
+    .sort((left, right) => (Number(right.lastAccessed) || 0) - (Number(left.lastAccessed) || 0))
+    .forEach((tab) => { if (!solarTabIds.includes(tab.id)) solarTabIds.push(tab.id); });
+
+  if (!solarTabIds.length) return { status: 'tabs-not-connected' };
+
+  let response = null;
+  let loginRequired = false;
+  for (const solarTabId of solarTabIds) {
+    response = await chrome.tabs.sendMessage(solarTabId, { type: 'RAHYAR_SOLAR_READ_STATUS_LISTS' }).catch(() => null);
+    if (response?.authenticated === false) { loginRequired = true; continue; }
+    if (response?.ready === true && Array.isArray(response.devices)) break;
+  }
+
+  if (response?.ready !== true || !Array.isArray(response.devices)) return { status: loginRequired ? 'solar-login-required' : 'reload-required' };
+  const devices = response.devices.filter((device) => device && typeof device.nodeId === 'string'
+    && typeof device.name === 'string' && (device.status === 'Down' || device.status === 'Unreachable'))
+    .map((device) => ({
+      nodeId: device.nodeId.slice(0, 40),
+      name: device.name.slice(0, 300),
+      displayId: typeof device.displayId === 'string' ? device.displayId.slice(0, 80) : '',
+      ip: typeof device.ip === 'string' ? device.ip.slice(0, 80) : '',
+      status: device.status,
+    }));
+  return { status: devices.length ? 'ready' : 'no-devices', province: response.province ?? '', devices };
+}
 
 async function connectTabs(tabs, sender) {
   if (!sender.url?.startsWith(chrome.runtime.getURL('')) || !tabs || new Set(Object.values(tabs)).size !== 3) return { status: 'invalid-tabs' };
@@ -88,7 +128,7 @@ async function transferToOpenCrm(payload, sourceRahyarTabId) {
   // remain guarded so an existing request is never mistaken for a new one.
   if (form.hasRequestNumber && payload.retryPending !== true) return { status: 'existing-number' };
   const result = await chrome.tabs.sendMessage(crmTabId, { type: 'RAHYAR_FILL_MISSION_FORM', payload });
-  if (result?.status === 'filled' || result?.status === 'no-fields') {
+  if (result?.status === 'filled') {
     const handoff = { handoffId: payload.handoffId, missionKey: payload.missionKey, sourceRahyarTabId, crmTabId, createdAt: Date.now() };
     await chrome.storage.session.set({ [crmKey]: handoff, [sourceKey]: handoff });
   }

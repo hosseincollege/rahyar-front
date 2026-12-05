@@ -8,13 +8,13 @@ import { Check, Clock3, LoaderCircle, Pencil, X } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { usePreferences } from '@/components/providers/preferences-provider';
 import { getCurrentUser } from '@/lib/api/shared/auth-api';
-import { iranProvinces, rahcomApi, type RahcomAccess, type RahcomImportedTicket, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
+import { iranProvinces, rahcomApi, type RahcomAccess, type RahcomImportedTicket, type RahcomSolarSnapshot, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 import { RahcomRecordSummary } from '@/app/(workspace)/rahcom/_shared/rahcom-record-summary';
 import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { RahcomDialog } from '@/components/windows/rahcom-dialog';
-import { rahcomLongOutageReasonLabel, rahcomSystemHasLongOutage, tehranDateKey } from '@/lib/api/rahcom/solar-status';
+import { filterRahcomLtePairs, latestRahcomSolarSnapshotsByProvince, normalizeRahcomSystemCode, parseRahcomSolarList, rahcomLongOutageReasonLabel, rahcomSystemHasLongOutage, tehranDateKey } from '@/lib/api/rahcom/solar-status';
 
 type ImportedNocTicket = Omit<RahcomImportedTicket, 'id' | 'sourceFileName' | 'importedAt' | 'listDate' | 'description'> & { description?: string };
 const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase().replace(/[\u064a\u0649]/g, '\u06cc').replace(/\u0643/g, '\u06a9').replace(/[\s\u200c_-]/g, '');
@@ -24,6 +24,7 @@ const provinceFromLabel = (value: string) => {
 };
 const provinceName = (province: string | null, locale: Parameters<typeof uiMessage>[0]) =>
   province ? iranProvinces.find(([id]) => id === province)?.[1] ?? province : uiMessage(locale, 'rahcomUnassignedProvince');
+const solarEquipmentColumns = new Set(['LTE', 'RTR-1', 'CAM-1', 'RAD-1']);
 const ticketTitle = (ticket: RahcomImportedTicket) => {
   const text = `${ticket.summary} ${ticket.equipment}`.normalize('NFKC').toLocaleUpperCase()
     .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
@@ -47,6 +48,7 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
   const storageKey = `rahyar-selected-province:${userId || 'current'}`;
   const [selectedProvince, setSelectedProvince] = useState('isfahan');
   const [importedTickets, setImportedTickets] = useState<RahcomImportedTicket[] | null>(null);
+  const [solarSnapshotState, setSolarSnapshotState] = useState<{ key: string; snapshots: RahcomSolarSnapshot[] }>({ key: '', snapshots: [] });
   const [importing, setImporting] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +57,8 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
   const [editingDescription, setEditingDescription] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [savingDescriptionId, setSavingDescriptionId] = useState<string | null>(null);
+  const solarSnapshotKey = `${selectedProvince}:${date ?? ''}`;
+  const solarSnapshots = useMemo(() => solarSnapshotState.key === solarSnapshotKey ? solarSnapshotState.snapshots : [], [solarSnapshotKey, solarSnapshotState]);
   const selectedProvinceRef = useRef(selectedProvince);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
@@ -119,6 +123,17 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
   }, [access, invalidateImportedRequests, loadImported, selectedProvince]);
 
   useEffect(() => {
+    let active = true;
+    if (!access || !date) return;
+    void rahcomApi.solarSnapshots(selectedProvince, date)
+      .then((rows) => {
+        if (active) setSolarSnapshotState({ key: `${selectedProvince}:${date}`, snapshots: latestRahcomSolarSnapshotsByProvince(Array.isArray(rows) ? rows.filter(Boolean) : [], tehranDateKey(date)) });
+      })
+      .catch(() => { if (active) setSolarSnapshotState({ key: `${selectedProvince}:${date}`, snapshots: [] }); });
+    return () => { active = false; };
+  }, [access, date, selectedProvince]);
+
+  useEffect(() => {
     const openUpload = () => { if (access?.canManageAssignments && !importing) uploadInputRef.current?.click(); };
     window.addEventListener('rahyar:tickets-upload-click', openUpload);
     return () => window.removeEventListener('rahyar:tickets-upload-click', openUpload);
@@ -127,6 +142,24 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
   const visibleTickets = useMemo(() => (importedTickets ?? []).filter((ticket) =>
     ticket.listDate.slice(0, 10) === date && (!systemFilter || ticket.systemCode.trim().toLocaleLowerCase(locale) === systemFilter.trim())
   ), [importedTickets, locale, systemFilter, date]);
+  const solarStatusByCode = useMemo(() => {
+    const result = new Map<string, { equipment: string; state: 'down' | 'unreachable' }[]>();
+    for (const snapshot of solarSnapshots) {
+      const entries = filterRahcomLtePairs([
+        ...parseRahcomSolarList(snapshot.downText ?? '', 'down'),
+        ...parseRahcomSolarList(snapshot.unreachableText ?? '', 'unreachable'),
+      ]).filter((entry) => solarEquipmentColumns.has(/^LTE-[12]$/i.test(entry.equipment) ? 'LTE' : entry.equipment.toUpperCase()));
+      for (const entry of entries) {
+        const key = `${entry.province ?? snapshot.province ?? selectedProvince}:${normalizeRahcomSystemCode(entry.site)}`;
+        const equipment = result.get(key) ?? [];
+        if (!equipment.some((item) => item.equipment === entry.equipment && item.state === entry.state)) {
+          equipment.push({ equipment: entry.equipment, state: entry.state });
+        }
+        result.set(key, equipment);
+      }
+    }
+    return result;
+  }, [selectedProvince, solarSnapshots]);
   const visibleSystemCount = useMemo(() => new Set(visibleTickets.map((ticket) => ticket.systemCode.trim().toLocaleUpperCase(locale)).filter(Boolean)).size, [locale, visibleTickets]);
   const systemLongOutageLabel = (system: RahcomSystem | undefined) => system && rahcomSystemHasLongOutage(system)
     ? system.longOutageReason
@@ -248,9 +281,11 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
     {visibleTickets.length ? <div className="rahcom-traffic-table-frame rahcom-tickets-table-frame flex min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <div className="rahcom-record-summary-bar flex shrink-0 items-center gap-3 border-b border-border px-4 py-3"><RahcomRecordSummary bare showRecordDate={false} showCount={false} locale={locale} source={uiMessage(locale, 'rahcomTickets')} fileName={visibleTickets[0]?.sourceFileName || selectedFileName} recordDate={date ?? tehranDateKey()} count={visibleTickets.length} savedAt={visibleTickets[0]?.importedAt} /></div>
       <div className="rahcom-table-scroll min-h-0 flex-1 overflow-auto"><DataTable ref={tableRef} className="rahcom-sticky-table rahcom-tickets-table w-full min-w-[2500px] text-sm">
-        <thead className="bg-muted/50"><tr><th className="w-12 min-w-12 max-w-12 p-1 text-center">{uiMessage(locale, 'rahcomRowNumber')}</th><th className="w-9 min-w-9 max-w-9 p-1 text-center"><RahcomInfoHeader /></th>{[['rahcomSystemName','Name'],['rahcomSystemCode','System'],['rahcomIncidentFilter','Incident'],['rahcomTicketTitle','TicketTitle'],['rahcomTicketDescription','Description'],['rahcomAxisCode','AxisCode'],['rahcomAxisName','AxisName'],['rahcomTicketNumber','TicketCode'],['rahcomTicketCreatedOn','Created On'],['rahcomTicketImportedAt','Imported At'],['rahcomTicketSubject','Summary'],['rahcomProvince','Province'],['rahcomTicketCustomer','Customer'],['rahcomTicketEquipment','NetworkEquipment'],['rahcomTicketType','TicketType'],['rahcomTicketStatus','TicketStatus'],['rahcomTicketPriority','TicketPriority'],['rahcomTicketSupportTeam','TicketSupportTeam']].map(([key]) => <th key={key} className={`whitespace-nowrap p-3 text-start ${key === 'rahcomTicketSubject' ? 'min-w-[560px]' : key === 'rahcomTicketDescription' ? 'w-[300px] min-w-[300px] max-w-[300px]' : ''}`}>{uiMessage(locale, key as Parameters<typeof uiMessage>[1])}</th>)}</tr></thead>
+        <thead className="bg-muted/50"><tr><th className="w-12 min-w-12 max-w-12 p-1 text-center">{uiMessage(locale, 'rahcomRowNumber')}</th><th className="w-9 min-w-9 max-w-9 p-1 text-center"><RahcomInfoHeader /></th>{[['rahcomSystemName','Name'],['rahcomSystemCode','System'],['rahcomIncidentFilter','Incident'],['rahcomTicketTitle','TicketTitle'],['rahcomTicketDescription','Description'],['rahcomSystemSolar','SolarStatus'],['rahcomAxisCode','AxisCode'],['rahcomAxisName','AxisName'],['rahcomTicketNumber','TicketCode'],['rahcomTicketCreatedOn','Created On'],['rahcomTicketImportedAt','Imported At'],['rahcomTicketSubject','Summary'],['rahcomProvince','Province'],['rahcomTicketCustomer','Customer'],['rahcomTicketEquipment','NetworkEquipment'],['rahcomTicketType','TicketType'],['rahcomTicketStatus','TicketStatus'],['rahcomTicketPriority','TicketPriority'],['rahcomTicketSupportTeam','TicketSupportTeam']].map(([key]) => <th key={key} className={`whitespace-nowrap p-3 text-start ${key === 'rahcomTicketSubject' ? 'min-w-[560px]' : key === 'rahcomTicketDescription' ? 'w-[300px] min-w-[300px] max-w-[300px]' : ''}`}>{uiMessage(locale, key as Parameters<typeof uiMessage>[1])}</th>)}</tr></thead>
         <tbody>{visibleTickets.map((ticket, index) => {
           const system = ticket.system ?? undefined;
+          const ticketProvince = system?.province || ticket.province || selectedProvince;
+          const solarEquipment = solarStatusByCode.get(`${ticketProvince}:${normalizeRahcomSystemCode(system?.systemCode || ticket.systemCode)}`) ?? [];
           const textWrapClass = wrapLongText ? 'whitespace-normal break-words' : 'whitespace-nowrap';
           return <tr key={ticket.id} className="border-t border-border">
             <td className="whitespace-nowrap p-3 text-center tabular-nums">{numberFormatter.format(index + 1)}</td>
@@ -264,6 +299,10 @@ export function RahcomTickets({ onSystemCountChange, wrapLongText = false }: { o
                 <span className={`min-w-0 flex-1 ${wrapLongText ? 'whitespace-pre-wrap break-words' : 'line-clamp-1 whitespace-nowrap'}`}>{ticket.description || '—'}</span>
               </button>
             </td>
+            <td className="p-3">{solarEquipment.length ? <span className="inline-flex flex-nowrap items-center gap-3 whitespace-nowrap" dir="ltr">{solarEquipment.map(({ equipment, state }) => {
+              const statusLabel = uiMessage(locale, state === 'down' ? 'solarStatusDown' : 'solarStatusUnreachable');
+              return <span key={`${equipment}:${state}`} className="inline-flex items-center gap-1.5" aria-label={`${equipment}: ${statusLabel}`}><bdi className="font-mono text-xs">{equipment}</bdi><span className={`inline-block size-3 rounded-full ${state === 'down' ? 'bg-red-600' : 'bg-gray-400'}`} /></span>;
+            })}</span> : '—'}</td>
             <td className="whitespace-nowrap p-3 font-mono" dir="ltr">{system?.axisCode || '—'}</td>
             <td className={`min-w-[180px] p-3 ${textWrapClass}`}>{system?.announcedAxis || '—'}</td>
             <td className="whitespace-nowrap p-3 font-mono" dir="ltr">{ticket.ticketCode || '—'}</td>

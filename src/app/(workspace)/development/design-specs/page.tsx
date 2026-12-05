@@ -1,13 +1,23 @@
 ﻿'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Palette, Ruler, Table2, PanelsTopLeft, Sparkles, Search, Eye, EyeOff, Plus } from 'lucide-react';
+import { Archive, PackageCheck, Palette, Ruler, Table2, PanelsTopLeft, Sparkles, Search, Eye, EyeOff, Plus } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
+import { developmentApi, type BackupOverview, type BackupModuleKey } from '@/lib/api/development-api';
+import { APP_VERSION } from '@/lib/app-version';
 import { uiMessage } from '@/lib/ui-messages';
 
 type Measurement = { label: string; value: string };
 type MeasurementGroup = { title: string; rows: Measurement[] };
 const emptyGroups: MeasurementGroup[] = [];
+const backupModuleLabels: Record<BackupModuleKey, Parameters<typeof uiMessage>[1]> = {
+  electricity: 'backupModuleElectricity',
+  inventory: 'backupModuleInventory',
+  invoices: 'backupModuleInvoices',
+  sites: 'rahcomSites',
+  missions: 'hrRequestsMission',
+  systems: 'rahcomSystemsList',
+};
 const colorTokens = ['primary', 'primary-hover', 'primary-soft', 'primary-foreground', 'background', 'surface', 'surface-elevated', 'surface-muted', 'surface-hover', 'card', 'card-foreground', 'foreground', 'muted-foreground', 'secondary', 'secondary-foreground', 'border', 'border-strong', 'input', 'ring', 'success', 'warning', 'danger', 'info', 'sidebar', 'sidebar-elevated', 'sidebar-foreground', 'sidebar-muted', 'sidebar-border', 'sidebar-active'] as const;
 
 function readMeasurements(): MeasurementGroup[] {
@@ -82,6 +92,9 @@ export default function DevelopmentDesignSpecsPage() {
   const [groups, setGroups] = useState(emptyGroups);
   const [colors, setColors] = useState<Array<{ name: string; value: string }>>([]);
   const [previewActive, setPreviewActive] = useState(false);
+  const [backupOverview, setBackupOverview] = useState<BackupOverview | null>(null);
+  const [backupLoading, setBackupLoading] = useState(true);
+  const [backupError, setBackupError] = useState(false);
   const t = (key: Parameters<typeof uiMessage>[1]) => uiMessage(locale, key);
   const refresh = useCallback(() => {
     setGroups(readMeasurements());
@@ -100,6 +113,21 @@ export default function DevelopmentDesignSpecsPage() {
     return () => { observer.disconnect(); themeObserver.disconnect(); window.removeEventListener('resize', refresh); };
   }, [refresh]);
   useEffect(() => { refresh(); }, [previewActive, refresh]);
+  useEffect(() => {
+    let active = true;
+    void developmentApi.getBackups().then((overview) => {
+      if (active) setBackupOverview(overview);
+    }).catch(() => {
+      if (active) setBackupError(true);
+    }).finally(() => {
+      if (active) setBackupLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const formatBackupDate = (value: string | null) => value
+    ? new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+    : t('backupNeverSaved');
 
   return <main dir={getLocaleDirection(locale)} className="mx-auto max-w-6xl space-y-5">
     <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
@@ -123,6 +151,18 @@ export default function DevelopmentDesignSpecsPage() {
           <button type="button" data-spec-active aria-pressed={previewActive} onClick={() => { setPreviewActive((value) => !value); requestAnimationFrame(refresh); }} onMouseEnter={refresh} onMouseLeave={refresh} className={`grid size-9 place-items-center rounded-full border transition-colors ${previewActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary hover:text-primary'}`}>{previewActive ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
           <span data-spec-body-text className="text-sm text-muted-foreground">متن نمونه با قلم بدنه</span>
         </div>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-4 lg:col-span-2">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold"><PackageCheck size={18} className="text-primary"/>{t('designSpecSystemInfo')}</h2>
+        <dl className="divide-y divide-border">
+          <div className="flex items-center justify-between gap-3 py-3 text-sm"><dt className="flex items-center gap-2 text-muted-foreground"><PackageCheck size={16}/>{t('designSpecSystemVersion')}</dt><dd dir="ltr" className="font-mono font-semibold">{APP_VERSION}</dd></div>
+        </dl>
+        <h3 className="mb-2 mt-3 flex items-center gap-2 text-sm font-semibold"><Archive size={16} className="text-primary"/>{t('designSpecBackupVersions')}</h3>
+        {backupLoading ? <p className="py-2 text-sm text-muted-foreground">{t('backupLoading')}</p> : backupError ? <p role="alert" className="py-2 text-sm text-red-700 dark:text-red-300">{t('backupLoadError')}</p> : (
+          <dl className="grid gap-x-6 divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
+            {(backupOverview?.modules ?? []).map((item) => <div key={item.moduleKey} className="flex items-center justify-between gap-3 border-border py-2.5 text-sm sm:border-t"><dt className="text-muted-foreground">{t(backupModuleLabels[item.moduleKey])}</dt><dd dir="ltr" className="text-end text-xs font-medium">{t('backupLastSaved')}: {formatBackupDate(item.savedAt)}</dd></div>)}
+          </dl>
+        )}
       </section>
       <section className="rounded-2xl border border-border bg-card p-4 lg:col-span-2">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><Palette size={18} className="text-primary"/>{t('designSpecColors')} · از تم فعال</h2>

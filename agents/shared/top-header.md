@@ -16,6 +16,8 @@
 - Keep custom pointer-drag elasticity separate from native wheel/trackpad overscroll. A pointer handler only covers pointer drags; two-finger laptop trackpad gestures over the header must be allowed to bubble to the document so the browser can provide its normal elastic boundary response. Do not clip the document root or disable its overscroll to constrain an individual page; fix that page's overflow source within its shell.
 - Keep the field background and other header controls consistent with the active theme. Do not recolor the query text on hover.
 - The shared Rahcom date starts on today's Tehran-local Jalali date when Rahcom is first opened in a browser tab session. Keep a date the user selects while moving between Rahcom pages in that session; start a new tab session on today again.
+- The organization name in the desktop brand capsule comes from organization settings. For the current Rahyar organization, display the legacy name «مدیر سیستم» as «های وب»; keep other organization names dynamic. After the Development > Test Data > Settings action updates the organization, refresh the header branding.
+- Keep the browser tab favicon visually identical to the header road logo in `public/rahyar-road-header.png`; update the favicon assets and cache-bust the metadata URL when changing that logo.
 
 ## Current implementation reference
 

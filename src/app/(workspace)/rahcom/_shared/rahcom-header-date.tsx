@@ -77,7 +77,7 @@ export function RahcomHeaderDate({ loadMarkedDates, compact = false }: { loadMar
     const updatePosition = () => {
       const anchor = wrapperRef.current?.getBoundingClientRect();
       if (!anchor) return;
-      const width = weekOpen ? Math.min(192, window.innerWidth - 24) : Math.min(360, window.innerWidth - 24);
+      const width = weekOpen ? Math.min(208, window.innerWidth - 24) : Math.min(336, window.innerWidth - 24);
       const height = open ? 420 : 300;
       const left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12));
       const top = anchor.bottom + height + 12 <= window.innerHeight
@@ -129,11 +129,12 @@ export function RahcomHeaderDate({ loadMarkedDates, compact = false }: { loadMar
     });
   }, [locale]);
   const number = useMemo(() => new Intl.NumberFormat(locale, { useGrouping: false }), [locale]);
+  const todayDateText = useMemo(() => jalaliTextFromGregorian(fallbackDate), [fallbackDate]);
   const toggleCalendar = () => {
     setWeekOpen(false);
     const anchor = wrapperRef.current?.getBoundingClientRect();
     if (anchor) {
-      const width = Math.min(360, window.innerWidth - 24);
+      const width = Math.min(336, window.innerWidth - 24);
       const height = 420;
       const left = Math.max(12, Math.min(anchor.right - width, window.innerWidth - width - 12));
       const top = anchor.bottom + height + 12 <= window.innerHeight
@@ -161,43 +162,46 @@ export function RahcomHeaderDate({ loadMarkedDates, compact = false }: { loadMar
     <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={uiMessage(locale, 'rahcomVisitDate')} onClick={toggleCalendar} className={`flex h-full min-w-0 items-center justify-center whitespace-nowrap border-s px-1 font-mono text-[13px] font-medium tabular-nums transition-colors hover:bg-transparent ${open ? 'border-primary text-primary' : 'border-border text-foreground group-hover/date-capsule:text-primary'}`}>
       <span dir="ltr">{dateText}</span>
     </button>
-    {(open || weekOpen) && popoverPosition && typeof document !== 'undefined' && createPortal(<div ref={popoverRef} dir={direction} role="dialog" aria-label={weekOpen ? 'انتخاب روز هفته' : uiMessage(locale, 'rahcomVisitDate')} className={`fixed z-[9999] ${weekOpen ? 'w-[min(12rem,calc(100vw-1.5rem))]' : 'w-[min(22.5rem,calc(100vw-1.5rem))]'} rounded-xl border border-border p-2.5 text-foreground shadow-2xl ring-1 ring-black/10 dark:ring-white/10`} style={{ top: popoverPosition.top, left: popoverPosition.left, backgroundColor: 'var(--card)' }}>
+    {(open || weekOpen) && popoverPosition && typeof document !== 'undefined' && createPortal(<div ref={popoverRef} dir={direction} role="dialog" aria-label={uiMessage(locale, 'rahcomVisitDate')} className={`fixed z-[9999] ${weekOpen ? 'w-[min(13rem,calc(100vw-1.5rem))]' : 'w-[min(21rem,calc(100vw-1.5rem))]'} rounded-2xl border border-border p-4 text-foreground shadow-2xl ring-1 ring-black/10 dark:ring-white/10`} style={{ top: popoverPosition.top, left: popoverPosition.left, backgroundColor: 'var(--card)' }}>
       {open ? <>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => { setDateText(todayJalaliDate()); setViewMonth(persianParts(fallbackDate)); setOpen(false); }} className="rounded-lg border border-border px-2.5 py-2 text-xs font-semibold text-foreground hover:bg-muted">{uiMessage(locale, 'rahcomGoToToday')}</button>
-        <button type="button" aria-label={uiMessage(locale, 'rahcomPreviousMonth')} onClick={() => setViewMonth((month) => shiftedMonth(month.year, month.month, -1))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted">{direction === 'rtl' ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
-        <strong className="text-sm text-foreground">{monthLabel}</strong>
-        <button type="button" aria-label={uiMessage(locale, 'rahcomNextMonth')} onClick={() => setViewMonth((month) => shiftedMonth(month.year, month.month, 1))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted">{direction === 'rtl' ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
-      </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-muted-foreground">{weekdayLabels.map(({ fullLabel, initial }, index) => <span key={`${index}-${fullLabel}`} aria-label={fullLabel} title={fullLabel} className="py-1">{initial}</span>)}</div>
-      <div className="grid grid-cols-7 gap-1" role="grid">
-        {cells.map((day) => typeof day === 'string'
-          ? <span key={day} aria-hidden="true" />
-          : (() => {
-            const selected = selectedDate?.year === viewMonth.year && selectedDate.month === viewMonth.month && selectedDate.day === day;
-            const marked = markedDayNumbers.has(day);
-            const dayLabel = `${number.format(day)} ${monthLabel}`;
-            const dayStyle = selected
-              ? { borderStyle: 'solid', borderWidth: 0, borderRadius: '9999px', borderColor: 'transparent', color: '#000', backgroundColor: 'var(--primary)' }
-              : marked
-                ? { borderStyle: 'solid', borderWidth: 2, borderRadius: '9999px', borderColor: 'var(--primary)', backgroundColor: 'transparent' }
-                : undefined;
-            return <button key={day} type="button" role="gridcell" aria-label={dayLabel} aria-selected={selected} onClick={() => chooseDay(day)} style={dayStyle} className={`grid aspect-square place-items-center text-sm font-semibold tabular-nums transition-colors ${selected ? 'rounded-full text-black hover:bg-primary hover:text-black' : marked ? 'rounded-full text-foreground hover:bg-primary/5 hover:text-primary' : 'rounded-none text-foreground hover:bg-primary/10'}`}>{number.format(day)}</button>;
-          })())}
-      </div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <button type="button" onClick={() => { setDateText(todayJalaliDate()); setViewMonth(persianParts(fallbackDate)); setOpen(false); }} className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{uiMessage(locale, 'rahcomGoToToday')}</button>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label={uiMessage(locale, 'rahcomPreviousMonth')} onClick={() => setViewMonth((month) => shiftedMonth(month.year, month.month, -1))} className="grid size-9 place-items-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{direction === 'rtl' ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
+            <strong className="min-w-24 text-center text-sm font-bold text-foreground">{monthLabel}</strong>
+            <button type="button" aria-label={uiMessage(locale, 'rahcomNextMonth')} onClick={() => setViewMonth((month) => shiftedMonth(month.year, month.month, 1))} className="grid size-9 place-items-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{direction === 'rtl' ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground" role="row">{weekdayLabels.map(({ fullLabel, initial }, index) => <span key={`${index}-${fullLabel}`} role="columnheader" aria-label={fullLabel} title={fullLabel} className="grid h-8 place-items-center">{initial}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1" role="rowgroup">
+          {cells.map((day) => typeof day === 'string'
+            ? <span key={day} aria-hidden="true" />
+            : (() => {
+              const selected = selectedDate?.year === viewMonth.year && selectedDate.month === viewMonth.month && selectedDate.day === day;
+              const marked = markedDayNumbers.has(day);
+              const today = todayDateText === `${viewMonth.year}/${String(viewMonth.month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+              const dayLabel = `${number.format(day)} ${monthLabel}`;
+              const dayStyle = selected
+                ? { borderStyle: 'solid', borderWidth: 0, borderRadius: '9999px', borderColor: 'transparent', color: '#000', backgroundColor: 'var(--primary)' }
+                : marked
+                  ? { borderStyle: 'solid', borderWidth: 2, borderRadius: '9999px', borderColor: 'var(--primary)', backgroundColor: 'transparent' }
+                  : undefined;
+              return <button key={day} type="button" role="gridcell" aria-label={dayLabel} aria-selected={selected} aria-current={today ? 'date' : undefined} onClick={() => chooseDay(day)} style={dayStyle} className={`grid aspect-square place-items-center rounded-full text-sm font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${selected ? 'font-bold text-black hover:bg-primary hover:text-black' : marked ? 'text-foreground hover:bg-primary/10 hover:text-primary' : today ? 'border border-primary/50 text-foreground hover:bg-primary/10' : 'text-foreground hover:bg-muted'}`}>{number.format(day)}</button>;
+            })())}
+        </div>
       </> : <>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <button type="button" aria-label="هفتهٔ قبل" onClick={() => setWeekStart((start) => shiftIsoDay(start, -7))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted">{direction === 'rtl' ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
-          <strong className="whitespace-nowrap text-xs text-foreground">{weekDays.length ? new Intl.DateTimeFormat(locale, { calendar: 'persian', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${weekDays[0]}T12:00:00Z`)) : ''} – {new Intl.DateTimeFormat(locale, { calendar: 'persian', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${weekDays[6]}T12:00:00Z`))}</strong>
-          <button type="button" aria-label="هفتهٔ بعد" onClick={() => setWeekStart((start) => shiftIsoDay(start, 7))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted">{direction === 'rtl' ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
+          <button type="button" aria-label="هفتهٔ قبل" onClick={() => setWeekStart((start) => shiftIsoDay(start, -7))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{direction === 'rtl' ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
+          <strong className="whitespace-nowrap text-xs text-foreground">{new Intl.DateTimeFormat(locale, { calendar: 'persian', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${weekDays[0]}T12:00:00Z`))} – {new Intl.DateTimeFormat(locale, { calendar: 'persian', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${weekDays[6]}T12:00:00Z`))}</strong>
+          <button type="button" aria-label="هفتهٔ بعد" onClick={() => setWeekStart((start) => shiftIsoDay(start, 7))} className="grid size-9 place-items-center rounded-lg border border-border text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{direction === 'rtl' ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
         </div>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {weekDays.map((day) => {
             const isSelected = day === date;
             const dayDate = new Intl.DateTimeFormat(locale, { calendar: 'persian', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
             const weekdayLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
             const weekdayInitial = localizedWeekdayInitial(weekdayLabel, locale);
-            return <button key={day} type="button" aria-label={`${weekdayLabel} ${dayDate}`} title={weekdayLabel} aria-pressed={isSelected} onClick={() => { setDateText(jalaliTextFromGregorian(day)); setWeekOpen(false); }} className={`flex min-h-8 w-full items-center justify-between rounded-md px-2 text-xs transition-colors hover:bg-primary/10 ${isSelected ? 'bg-primary text-primary-foreground hover:bg-primary' : 'text-foreground'}`}><span className="min-w-6 text-center text-sm font-semibold">{weekdayInitial}</span><span className="text-[11px] tabular-nums">{dayDate}</span></button>;
+            return <button key={day} type="button" aria-label={`${weekdayLabel} ${dayDate}`} title={weekdayLabel} aria-pressed={isSelected} onClick={() => { setDateText(jalaliTextFromGregorian(day)); setWeekOpen(false); }} className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-xs transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${isSelected ? 'bg-primary text-primary-foreground hover:bg-primary' : 'text-foreground'}`}><span className="min-w-6 text-center text-sm font-semibold">{weekdayInitial}</span><span className="text-[11px] tabular-nums">{dayDate}</span></button>;
           })}
         </div>
       </>}

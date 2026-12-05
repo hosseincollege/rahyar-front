@@ -4,6 +4,7 @@ const origins = { rahyar: 'https://rahyar-erp.ir', solar: 'https://solar.hiweb.i
 let devices = [];
 let activeStatus = 'Down';
 let selectedIds = new Set();
+let deviceReadError = '';
 
 const text = (key, substitutions) => chrome.i18n.getMessage(key, substitutions) || key;
 const byId = (id) => document.getElementById(id);
@@ -24,7 +25,7 @@ byId('refresh').addEventListener('click', () => void loadDevices());
 byId('stageSelection').addEventListener('click', () => void stageSelection());
 byId('clearSelection').addEventListener('click', () => void clearSelection());
 
-void (async () => { await refreshTabs(); await loadSelection(); await loadDevices(); })();
+void (async () => { await refreshTabs(); await loadSelection(); renderDevices(); })();
 
 async function refreshTabs() {
   const tabs = await chrome.tabs.query({ url: Object.values(origins).map((origin) => `${origin}/*`) });
@@ -48,9 +49,12 @@ async function refreshTabs() {
   try {
     const result = await chrome.runtime.sendMessage({ type: 'RAHYAR_CONNECT_TABS', tabs: selection });
     if (result?.status === 'connected') {
-      selectedIds.clear();
-      await chrome.storage.session.remove(selectedKey);
-      renderSelectionCount();
+      const saved = (await chrome.storage.session.get(selectedKey))[selectedKey];
+      if (saved?.solarTabId !== selection.solar) {
+        selectedIds.clear();
+        await chrome.storage.session.remove(selectedKey);
+        renderSelectionCount();
+      }
       setConnectionMessage(text('tabsConnected'));
       await loadDevices();
     } else if (result?.status === 'solar-login-required') setConnectionMessage(text('solarLoginRequired'), true);
@@ -84,7 +88,7 @@ async function loadSelection() {
   const selection = saved[selectedKey];
   const connected = (await chrome.storage.session.get(connectedKey))[connectedKey];
   const sameSolarTab = Number.isInteger(connected?.solar) && selection?.solarTabId === connected.solar;
-  const chosen = Array.isArray(selection) ? selection : sameSolarTab && Array.isArray(selection?.devices) ? selection.devices : [];
+  const chosen = sameSolarTab && Array.isArray(selection?.devices) ? selection.devices : [];
   selectedIds = new Set(chosen.filter((device) => device && typeof device.nodeId === 'string').map((device) => device.nodeId));
   renderSelectionCount();
 }
@@ -94,6 +98,7 @@ async function loadDevices() {
   const connected = await getConnectedTabs();
   if (!connected) {
     devices = [];
+    deviceReadError = '';
     renderDevices();
     return;
   }
@@ -101,19 +106,28 @@ async function loadDevices() {
     const response = await chrome.tabs.sendMessage(connected.solar, { type: 'RAHYAR_SOLAR_READ_STATUS_LISTS' });
     if (response?.authenticated === false) {
       devices = [];
+      deviceReadError = text('solarLoginRequired');
       renderDevices();
-      setMessage(text('solarLoginRequired'), true);
+      setMessage(deviceReadError, true);
       return;
     }
-    devices = Array.isArray(response?.devices) ? response.devices : [];
-  } catch { devices = []; }
-  if (!devices.length) {
-    renderDevices();
-    setMessage(text('solarReloadNeeded'), true);
-    return;
+    if (!Array.isArray(response?.devices)) throw new Error('solar content script is unavailable');
+    devices = response.devices.filter((device) => device && typeof device.nodeId === 'string'
+      && typeof device.name === 'string' && (device.status === 'Down' || device.status === 'Unreachable'))
+      .map((device) => ({
+        nodeId: device.nodeId.slice(0, 40),
+        name: device.name.slice(0, 300),
+        displayId: typeof device.displayId === 'string' ? device.displayId.slice(0, 80) : '',
+        ip: typeof device.ip === 'string' ? device.ip.slice(0, 80) : '',
+        status: device.status,
+      }));
+    deviceReadError = response.ready === false ? text('solarReloadNeeded') : '';
+  } catch {
+    devices = [];
+    deviceReadError = text('solarReloadNeeded');
   }
   renderDevices();
-  setMessage('');
+  setMessage(deviceReadError, Boolean(deviceReadError));
 }
 
 function renderDevices() {
@@ -123,6 +137,7 @@ function renderDevices() {
   const tabs = { Down: byId('downTab'), Unreachable: byId('unreachableTab') };
   tabs.Down.textContent = `${text('down')} (${devices.filter((x) => x.status === 'Down').length})`;
   tabs.Unreachable.textContent = `${text('unreachable')} (${devices.filter((x) => x.status === 'Unreachable').length})`;
+  if (deviceReadError) return;
   if (!filtered.length) {
     const empty = document.createElement('p'); empty.className = 'muted empty'; empty.textContent = text('noDevices'); list.append(empty); return;
   }
@@ -140,8 +155,9 @@ function renderDevices() {
 
 async function stageSelection() {
   const connected = await getConnectedTabs();
+  if (!connected) { setMessage(text('tabsNotConnected'), true); return; }
   const chosen = devices.filter((device) => selectedIds.has(device.nodeId));
-  await chrome.storage.session.set({ [selectedKey]: { solarTabId: connected?.solar ?? null, devices: chosen } });
+  await chrome.storage.session.set({ [selectedKey]: { solarTabId: connected.solar, devices: chosen } });
   renderSelectionCount(); setMessage(text('stagedLocally', [String(chosen.length)]));
 }
 

@@ -13,6 +13,8 @@ import { iranProvinces, rahcomApi } from '@/lib/api/rahcom/rahcom-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { RahcomInfoHeader, RahcomRowInfo, RahcomSiteIcon } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
 import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
+import { developmentApi } from '@/lib/api/development-api';
+import { saveProvinceWorkbookBackup } from '@/lib/api/province-workbook-backup';
 
 type WorkbookSheet = { name: string; rows: string[][] };
 type BillWorkbook = { headers: string[]; rows: string[][] };
@@ -158,14 +160,8 @@ export function RahcomSitesList({ selectedProvince = 'all', canManage = false }:
     try {
       const workbook = XLSX.utils.book_new();
       for (const sheet of sheets) XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name.slice(0, 31));
-      const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-      const response = await fetch('/api/provinces/isfahan/sites', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-        body: bytes,
-      });
-      if (response.status === 501) XLSX.writeFile(workbook, 'ESF-sites.xlsx');
-      else if (!response.ok) throw new Error(uiMessage(locale, 'rahcomSystemsLoadError'));
+      await developmentApi.createModuleBackup('sites');
+      await saveProvinceWorkbookBackup('sites', workbook);
     } catch (error) {
       setOperationError(error instanceof Error ? error.message : uiMessage(locale, 'rahcomSystemsLoadError'));
     } finally {

@@ -87,6 +87,9 @@ export default function TestDataPage() {
     try {
       const result = await developmentApi.applyTestData(moduleKey);
       updateModuleStatus(result);
+      if (moduleKey === 'settings') {
+        window.dispatchEvent(new Event('organization-branding-changed'));
+      }
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) setDenied(true);
       else setFailedKeys((current) => current.includes(moduleKey) ? current : [...current, moduleKey]);
@@ -104,6 +107,9 @@ export default function TestDataPage() {
       try {
         const result = await developmentApi.applyTestData(moduleKey);
         updateModuleStatus(result);
+        if (moduleKey === 'settings') {
+          window.dispatchEvent(new Event('organization-branding-changed'));
+        }
       } catch (error) {
         if (error instanceof ApiError && error.status === 403) {
           setDenied(true);

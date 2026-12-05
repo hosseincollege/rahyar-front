@@ -44,7 +44,7 @@ const appearanceBootstrap = `(() => {
 })();`;
 
 export const metadata: Metadata = {
-  icons: { icon: [{ url: '/favicon.png', type: 'image/png' }] },
+  icons: { icon: [{ url: '/favicon.png?rev=20261205', type: 'image/png' }] },
   title: {
     default: "Rahyar",
     template: "%s | Rahyar",

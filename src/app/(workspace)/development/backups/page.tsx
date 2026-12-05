@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Archive, Check, Download, HardDrive, LoaderCircle, Save, ShieldCheck } from 'lucide-react';
+import { Archive, Download, HardDrive, LoaderCircle, Save, ShieldCheck } from 'lucide-react';
 import { getLocaleDirection, usePreferences } from '@/components/providers/preferences-provider';
-import { developmentApi, type BackupMode, type BackupModuleKey, type BackupOverview } from '@/lib/api/development-api';
+import { developmentApi, type BackupModuleKey, type BackupOverview } from '@/lib/api/development-api';
 import { API_BASE_URL, getAccessToken } from '@/lib/api-client';
 import { uiMessage } from '@/lib/ui-messages';
 
@@ -11,13 +11,15 @@ const moduleLabels: Record<BackupModuleKey, Parameters<typeof uiMessage>[1]> = {
   electricity: 'backupModuleElectricity',
   inventory: 'backupModuleInventory',
   invoices: 'backupModuleInvoices',
+  sites: 'rahcomSites',
+  missions: 'hrRequestsMission',
+  systems: 'rahcomSystemsList',
 };
 
 export default function DevelopmentBackupsPage() {
   const { locale } = usePreferences();
   const t = (key: Parameters<typeof uiMessage>[1]) => uiMessage(locale, key);
   const [overview, setOverview] = useState<BackupOverview | null>(null);
-  const [mode, setMode] = useState<BackupMode>('manual');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -29,7 +31,6 @@ export default function DevelopmentBackupsPage() {
     void developmentApi.getBackups().then((result) => {
       if (!active) return;
       setOverview(result);
-      setMode(result.mode);
     }).catch((error: unknown) => {
       if (!active) return;
       setDenied(typeof error === 'object' && error !== null && 'status' in error && error.status === 403);
@@ -37,23 +38,6 @@ export default function DevelopmentBackupsPage() {
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
-
-  const changeMode = async (nextMode: BackupMode) => {
-    if (busy || nextMode === mode) return;
-    const previousMode = mode;
-    setMode(nextMode);
-    setBusy(true);
-    setMessage(null);
-    try {
-      const result = await developmentApi.setBackupMode(nextMode);
-      setOverview(result);
-      setMode(result.mode);
-      setMessage('saved');
-    } catch {
-      setMode(previousMode);
-      setMessage('error');
-    } finally { setBusy(false); }
-  };
 
   const createBackup = async () => {
     if (busy) return;
@@ -95,7 +79,7 @@ export default function DevelopmentBackupsPage() {
 
   return (
     <main dir={getLocaleDirection(locale)} className="mx-auto max-w-5xl space-y-5">
-      <header className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
+      <header className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Archive size={21} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-foreground">{t('backupTitle')}</h1>
@@ -108,27 +92,12 @@ export default function DevelopmentBackupsPage() {
       {failed && !denied ? <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-700 dark:text-red-300">{t('backupLoadError')}</p> : null}
 
       {!denied && <>
-        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><HardDrive size={17} className="text-primary" />{t('backupMode')}</div>
-          <p className="mb-4 text-sm text-muted-foreground">{t('backupModeDescription')}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(['automatic', 'manual'] as const).map((item) => {
-              const selected = mode === item;
-              return <button key={item} type="button" aria-pressed={selected} onClick={() => void changeMode(item)} disabled={loading || busy} className={`flex min-h-24 items-start gap-3 rounded-xl border p-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 ${selected ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-background text-foreground hover:border-primary hover:bg-muted/50'}`}>
-                <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/50'}`}>{selected && <Check size={13} />}</span>
-                <span><span className="block font-semibold">{t(item === 'automatic' ? 'backupAutomatic' : 'backupManual')}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(item === 'automatic' ? 'backupAutomaticDescription' : 'backupManualDescription')}</span></span>
-              </button>;
-            })}
-          </div>
-          {mode === 'automatic' && <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">{t('backupAutomaticNote')}</p>}
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => void createBackup()} disabled={loading || busy || denied} className="inline-flex h-10 items-center gap-2 rounded-full border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60">
-              {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}{t(busy ? 'backupWorking' : 'backupCreateNow')}
-            </button>
-            {loading && <span className="text-xs text-muted-foreground">{t('backupLoading')}</span>}
-            {message === 'saved' && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{t('backupSaved')}</span>}
-            {message === 'error' && <span role="alert" className="text-xs text-red-700 dark:text-red-300">{t('backupOperationError')}</span>}
-          </div>
+        <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4" aria-label={t('backupTitle')}>
+          <span className="grid size-9 place-items-center rounded-full bg-muted text-muted-foreground"><HardDrive size={17} /></span>
+          <button type="button" onClick={() => void createBackup()} disabled={loading || busy || denied} className="inline-flex h-10 items-center gap-2 rounded-full border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60">
+            {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}{t(busy ? 'backupWorking' : 'backupCreateNow')}
+          </button>
+          <span className="text-xs text-muted-foreground">{loading ? t('backupLoading') : message === 'saved' ? <span role="status" className="text-emerald-700 dark:text-emerald-300">{t('backupSaved')}</span> : message === 'error' ? <span role="alert" className="text-red-700 dark:text-red-300">{t('backupOperationError')}</span> : null}</span>
         </section>
 
         <section className="space-y-3" aria-label={t('backupModules')}>

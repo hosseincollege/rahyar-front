@@ -11,6 +11,8 @@ import { LoaderCircle, Plus, Search, Trash2, X, Zap } from 'lucide-react';
 import { usePreferences, getLocaleDirection } from '@/components/providers/preferences-provider';
 
 import { getAccessToken } from '@/lib/api-client';
+import { developmentApi } from '@/lib/api/development-api';
+import { saveProvinceWorkbookBackup } from '@/lib/api/province-workbook-backup';
 import { iranProvinces, rahcomApi, type RahcomSystem } from '@/lib/api/rahcom/rahcom-api';
 import { uiMessage } from '@/lib/ui-messages';
 import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
@@ -394,15 +396,8 @@ export function RahcomBillIdentifiers() {
       const backup = XLSX.utils.book_new();
       const backupWorkbook = withIsfahanProvince(workbook.headers, workbook.rows);
       XLSX.utils.book_append_sheet(backup, XLSX.utils.aoa_to_sheet([backupWorkbook.headers, ...backupWorkbook.rows]), 'Bill identifiers');
-      const token = getAccessToken();
-      if (!token) throw new Error('unauthorized');
-      const bytes = XLSX.write(backup, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-      const response = await fetch('/api/rahcom/bill-identifiers', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-        body: bytes,
-      });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({})) as { error?: string }).error ?? 'backup_failed');
+      await developmentApi.createModuleBackup('electricity');
+      await saveProvinceWorkbookBackup('electricity', backup);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setOperationError(error instanceof Error ? error.message : 'backup_failed');
     } finally { setBackupBusy(false); }

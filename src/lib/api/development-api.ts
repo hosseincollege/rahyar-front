@@ -26,7 +26,7 @@ export type TestDataModuleStatus = {
 };
 
 export type BackupMode = 'automatic' | 'manual';
-export type BackupModuleKey = 'electricity' | 'inventory' | 'invoices';
+export type BackupModuleKey = 'electricity' | 'inventory' | 'invoices' | 'sites' | 'missions' | 'systems';
 export type BackupModuleStatus = {
   moduleKey: BackupModuleKey;
   title: string;
@@ -79,6 +79,9 @@ export const developmentApi = {
   },
   createBackup() {
     return apiClient.post<BackupOverview>('/development/backups/create');
+  },
+  createModuleBackup(moduleKey: BackupModuleKey) {
+    return apiClient.post<{ moduleKey: BackupModuleKey; createdAt: string; recordCounts: Record<string, number>; sizeBytes: number }>(`/development/backups/${moduleKey}/create`);
   },
   getAccounts() {
     return apiClient.get<{ accounts: DevelopmentAccount[] }>('/development/accounts');

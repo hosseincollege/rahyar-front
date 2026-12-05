@@ -110,12 +110,19 @@ function Stop-RahyarFrontend {
 function Start-RahyarFrontend {
     New-Item -ItemType Directory -Path $LogRoot -Force | Out-Null
     $node = (Get-Command node.exe).Source
-    Start-Process -FilePath $node `
-        -ArgumentList 'scripts/next-server.mjs start -p 3115 -H 127.0.0.1' `
-        -WorkingDirectory $ActiveBuild `
-        -WindowStyle Hidden `
-        -RedirectStandardOutput $OutputLog `
-        -RedirectStandardError $ErrorLog | Out-Null
+    $oldSourceRoot = $env:RAHYAR_FRONTEND_SOURCE_ROOT
+    try {
+        $env:RAHYAR_FRONTEND_SOURCE_ROOT = $FrontRoot
+        Start-Process -FilePath $node `
+            -ArgumentList 'scripts/next-server.mjs start -p 3115 -H 127.0.0.1' `
+            -WorkingDirectory $ActiveBuild `
+            -WindowStyle Hidden `
+            -RedirectStandardOutput $OutputLog `
+            -RedirectStandardError $ErrorLog | Out-Null
+    } finally {
+        if ($null -eq $oldSourceRoot) { Remove-Item Env:\RAHYAR_FRONTEND_SOURCE_ROOT -ErrorAction SilentlyContinue }
+        else { $env:RAHYAR_FRONTEND_SOURCE_ROOT = $oldSourceRoot }
+    }
 
     $deadline = (Get-Date).AddSeconds(45)
     while ((Get-Date) -lt $deadline) {
@@ -187,10 +194,38 @@ function Remove-ProjectCompatibilityJunctions {
     Remove-ProjectJunction '.next' (Join-Path $BuildRoot 'local')
 }
 
+function Move-LegacyProjectBuildFolders {
+    # Older publishers left Next server release output in the source checkout.
+    # Preserve it under ops instead of deleting it or letting it enter a new release.
+    $legacyFolders = @(
+        Get-ChildItem -LiteralPath $FrontRoot -Force -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^\.next-server-(backups|staging(?:-.+)?|backup(?:-.+)?|previous(?:-.+)?)$' }
+    )
+    if ($legacyFolders.Count -eq 0) { return }
+
+    $archiveRoot = Join-Path $FrontendOps 'archive\project-local-builds'
+    $archiveBatch = Join-Path $archiveRoot (Get-Date -Format 'yyyyMMdd-HHmmss')
+    New-Item -ItemType Directory -Path $archiveBatch -Force | Out-Null
+    $frontRootPath = [IO.Path]::GetFullPath($FrontRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    foreach ($folder in $legacyFolders) {
+        $folderPath = [IO.Path]::GetFullPath($folder.FullName)
+        if (-not $folderPath.StartsWith($frontRootPath, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Refusing to move a generated folder outside the frontend checkout: $folderPath"
+        }
+        if (($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Refusing to move a reparse point as a legacy build folder: $folderPath"
+        }
+        Move-Item -LiteralPath $folderPath -Destination (Join-Path $archiveBatch $folder.Name)
+    }
+    Write-Output "Archived legacy project-local frontend build folders under $archiveBatch"
+}
+
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $FrontRoot 'node_modules\next\dist\bin\next'))) {
         throw 'Frontend dependencies are missing; install the existing project dependencies before publishing.'
     }
+
+    Move-LegacyProjectBuildFolders
 
     & (Join-Path $PSScriptRoot 'package-mission-extension.ps1')
     if (-not $?) { throw 'Could not package the Rahyar Chrome mission extension.' }

@@ -15,8 +15,10 @@ import { RahcomSystemHistory } from '@/app/(workspace)/rahcom/_shared/rahcom-sys
 import { failedRahcomSystemCodes, failedRahcomSystemKeys, rahcomSystemKey, rahcomProvinceFromLabel, isRahcomIncidentValue, latestRahcomSolarSnapshotForToday, tehranDateKey } from '@/lib/api/rahcom/solar-status';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 import { openRahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
-import { roadCodeFromSystemCode } from './road-code';
-import { RoadCodeDetail } from './road-code-detail';
+import { defaultRoadCodeColor, roadCodeFromSystemCode, RoadCodeWindow } from '@/components/windows/road-code';
+import { RoadCodeDetails } from '@/components/windows/road-code-details';
+import { RoadCodeEdit } from '@/components/windows/road-code-edit';
+import { RoadCodeDetailsEdit } from '@/components/windows/road-code-details-edit';
 
 type Point = { lat: number; lng: number };
 type LocatedRahcomSystem = RahcomSystem & { latitude: number; longitude: number };
@@ -117,17 +119,6 @@ function toLatinDigits(value: string) {
   });
 }
 
-function mapPrefixColor(prefix: string) {
-  const numericPrefix = Number.parseInt(prefix, 10);
-  const hundreds = Math.floor(numericPrefix / 100);
-  const tens = Math.floor(numericPrefix / 10) % 10;
-  const ones = numericPrefix % 10;
-  const hue = ones * 36;
-  const saturation = 55 + tens * 4;
-  const lightness = 52 + hundreds * 2.5;
-  return `hsl(${hue} ${saturation}% ${lightness}%)`;
-}
-
 export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery = '', mapSourceFilterActive = false, mapFilterSource = 'none', aggregateSetOperation = 'union', aggregateSources = { traffic: true, road: true, solar: true, tickets: true }, selectedSolarSnapshotId = '', showMapIncidents = true, onLocateMeReady, onSystemsCountChange, onUnmappedSolarCountChange, onUnmappedSolarDetailsChange, onIncidentMapSummaryChange, onSystemsErrorChange, onLocationStatusChange, onSolarSnapshotsChange }: {
   focusProvince: boolean;
   canManage?: boolean;
@@ -173,9 +164,14 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   const [historySystem, setHistorySystem] = useState<RahcomSystem | null>(null);
   const [selectedRoadCode, setSelectedRoadCode] = useState('');
   const [roadCodeLegendOpen, setRoadCodeLegendOpen] = useState(false);
+  const [roadCodeManagerOpen, setRoadCodeManagerOpen] = useState(false);
+  const [editingRoadCode, setEditingRoadCode] = useState('');
+  const [roadCodeColors, setRoadCodeColors] = useState<Record<string, string>>({});
+  const [roadCodeColorsLoaded, setRoadCodeColorsLoaded] = useState(false);
   const [roadCodeToolbarTarget, setRoadCodeToolbarTarget] = useState<HTMLElement | null>(null);
   const roadCodeButtonRef = useRef<HTMLButtonElement>(null);
   const [roadCodeLegendPosition, setRoadCodeLegendPosition] = useState<{ top: number; right: number } | null>(null);
+  const roadCodeColorStorageKey = `rahyar-map-road-code-colors:${getCurrentUser()?.id || 'current'}`;
   const [systemsError, setSystemsError] = useState('');
   const { resolvedTheme } = useTheme();
   const { locale } = usePreferences();
@@ -395,8 +391,8 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       if (code) counts.set(code, (counts.get(code) ?? 0) + 1);
     }
     return [...counts].sort(([left], [right]) => Number(left) - Number(right))
-      .map(([code, count]) => ({ code, count, color: mapPrefixColor(code) }));
-  }, [mapSystems]);
+      .map(([code, count]) => ({ code, count, color: roadCodeColors[code] ?? defaultRoadCodeColor(code) }));
+  }, [mapSystems, roadCodeColors]);
   const [provinceBoundary, setProvinceBoundary] = useState<ProvinceBoundary | null>(null);
   const popupLabels = useMemo<PopupLabels>(() => ({
     name: t('rahcomSystemName'), code: t('rahcomSystemCode'), axisCode: t('rahcomAxisCode'), announcedAxis: t('rahcomAxis'), latitude: t('rahcomLatitude'), longitude: t('rahcomLongitude'),
@@ -627,9 +623,10 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
     const updateSystemCodeLabels = () => {
       const zoom = map.getZoom();
       const container = map.getContainer();
-      setZoomLevel(Math.max(1, Math.round(zoom) - Math.round(map.getMinZoom()) + 1));
+      const displayedZoomLevel = Math.max(1, Math.round(zoom) - Math.round(map.getMinZoom()) + 1);
+      setZoomLevel(displayedZoomLevel);
       container.classList.toggle('rahcom-system-codes-visible', zoom >= 8);
-      container.style.setProperty('--rahcom-system-code-size', `${Math.min(32, 18 + Math.max(0, zoom - 8) * 1.8)}px`);
+      container.style.setProperty('--rahcom-system-code-size', `${displayedZoomLevel >= 13 ? 20 : 16}px`);
       const markerScale = Math.max(0.5, Math.min(1, 0.5 + (zoom - 5) * 0.1));
       container.style.setProperty('--rahcom-system-marker-scale', markerScale.toFixed(2));
     };
@@ -655,13 +652,13 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       const nextSystemMarkers = new Map<string, Marker>();
       const markers: Marker[] = [];
       const markerSystems = new Map<Marker, RahcomSystem>();
+      const systemIcon = divIcon({
+        className: '', iconSize: [18, 18], iconAnchor: [9, 9],
+        html: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="display:block;filter:drop-shadow(0 1px 2px #0008)"><g style="transform:scale(var(--rahcom-system-marker-scale, 1));transform-origin:9px 9px"><circle cx="9" cy="9" r="7.5" fill="var(--rahcom-system-marker-color, var(--primary, #2563eb))" stroke="var(--background, #fff)" stroke-width="2"/></g></svg>',
+      });
       mapSystems.forEach((system) => {
         const systemCode = rahcomSystemKey(system.province, system.systemCode);
         const popupAxisName = system.announcedAxis?.trim() ?? '';
-        const systemIcon = divIcon({
-          className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-          html: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="display:block;filter:drop-shadow(0 1px 2px #0008)"><g style="transform:scale(var(--rahcom-system-marker-scale, 1));transform-origin:9px 9px"><circle cx="9" cy="9" r="7.5" fill="var(--rahcom-system-marker-color, var(--primary, #2563eb))" stroke="var(--background, #fff)" stroke-width="2"/></g></svg>',
-        });
         const marker = leafletMarker([system.latitude, system.longitude], { icon: systemIcon, draggable: false })
           .bindTooltip(escapeHtml(toLatinDigits(system.systemCode.trim())), { permanent: true, direction: 'top', offset: [0, -2], className: 'rahcom-system-code-tooltip', opacity: 1, interactive: true })
           .bindPopup(systemPopupHtml(system, popupAxisName, popupLabels, canManage, false, ''), { closeButton: false, minWidth: Math.min(220, window.innerWidth - 32), maxWidth: Math.min(window.innerWidth - 32, 340), className: 'rahcom-map-system-popup', autoPanPadding: [16, 16] });
@@ -783,8 +780,10 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       systemMarkers.current = nextSystemMarkers;
       const layoutLabels = () => {
         const mapBounds = map.getContainer().getBoundingClientRect();
-        const placed: DOMRect[] = [];
-        const markerBounds = markers.map((marker) => ({ marker, bounds: marker.getElement()?.getBoundingClientRect() })).filter((item): item is { marker: Marker; bounds: DOMRect } => Boolean(item.bounds));
+        const visibleMarkers: Marker[] = [];
+        const markerBounds: DOMRect[] = [];
+        const markerPoints = new Map<Marker, { x: number; y: number }>();
+        const codeLabelsEnabled = map.getZoom() >= 8;
         const zoomLevel = Math.max(1, Math.round(map.getZoom()) - Math.round(map.getMinZoom()) + 1);
         const gap = zoomLevel === 7 ? 12 : 5;
         const groupPrefixLabels = zoomLevel === 6;
@@ -792,7 +791,19 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
         for (const marker of markers) {
           const element = marker.getTooltip()?.getElement();
           const system = markerSystems.get(marker);
-          if (!element || !system || getComputedStyle(element).display === 'none') continue;
+          if (!element || !system) continue;
+          const point = map.latLngToContainerPoint(marker.getLatLng());
+          const markerIsInViewport = point.x >= 0 && point.y >= 0
+            && point.x <= mapBounds.width && point.y <= mapBounds.height;
+          if (!markerIsInViewport) {
+            element.style.visibility = 'hidden';
+            continue;
+          }
+          if (codeLabelsEnabled) {
+            visibleMarkers.push(marker);
+            markerPoints.set(marker, point);
+            markerBounds.push(new DOMRect(mapBounds.left + point.x - 9, mapBounds.top + point.y - 9, 18, 18));
+          }
           element.textContent = toLatinDigits(system.systemCode.trim());
           element.style.visibility = 'visible';
           element.style.marginLeft = '0px';
@@ -813,7 +824,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
           element.removeAttribute('aria-label');
           element.style.cursor = '';
           const prefix = roadCodeFromSystemCode(system.systemCode);
-          const prefixColor = prefix ? mapPrefixColor(prefix) : '';
+          const prefixColor = prefix ? roadCodeColors[prefix] ?? defaultRoadCodeColor(prefix) : '';
           if (prefixColor) {
             marker.getElement()?.style.setProperty('--rahcom-system-marker-color', prefixColor);
             element.style.color = prefixColor;
@@ -824,22 +835,18 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
           } else {
             marker.getElement()?.style.removeProperty('--rahcom-system-marker-color');
           }
+          if (!codeLabelsEnabled) continue;
           if (!groupPrefixLabels) continue;
           if (!prefix) continue;
-          const point = map.latLngToContainerPoint(marker.getLatLng());
-          const pinBounds = marker.getElement()?.getBoundingClientRect();
-          const pinVisible = Boolean(pinBounds
-            && pinBounds.right > mapBounds.left && pinBounds.left < mapBounds.right
-            && pinBounds.bottom > mapBounds.top && pinBounds.top < mapBounds.bottom);
-          if (!pinVisible || point.x < 0 || point.y < 0 || point.x > mapBounds.width || point.y > mapBounds.height) {
-            element.style.visibility = 'hidden';
-            continue;
-          }
           prefixCandidates.push({ marker, element, prefix, x: point.x, y: point.y });
         }
         if (groupPrefixLabels && prefixCandidates.length) {
           const groups = new Map<string, number[]>();
-          prefixCandidates.forEach((item, index) => groups.set(item.prefix, [...(groups.get(item.prefix) ?? []), index]));
+          prefixCandidates.forEach((item, index) => {
+            const indexes = groups.get(item.prefix);
+            if (indexes) indexes.push(index);
+            else groups.set(item.prefix, [index]);
+          });
           for (const [prefix, indexes] of groups) {
             const center = indexes.reduce((point, index) => ({ x: point.x + prefixCandidates[index].x / indexes.length, y: point.y + prefixCandidates[index].y / indexes.length }), { x: 0, y: 0 });
             const representative = indexes.reduce((best, index) => {
@@ -847,7 +854,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
               const selected = prefixCandidates[best];
               return Math.hypot(item.x - center.x, item.y - center.y) < Math.hypot(selected.x - center.x, selected.y - center.y) ? index : best;
             }, indexes[0]);
-            const color = mapPrefixColor(prefix);
+            const color = roadCodeColors[prefix] ?? defaultRoadCodeColor(prefix);
             const groupLabel = prefixCandidates[representative].element;
             groupLabel.textContent = prefix;
             groupLabel.dataset.mapPrefixGroup = 'true';
@@ -870,23 +877,46 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
             for (const index of indexes) if (index !== representative) prefixCandidates[index].element.style.visibility = 'hidden';
           }
         }
-        const labelsToPlace = [...markers].sort((left, right) => {
+        const cellSize = 96;
+        const cellsFor = (bounds: DOMRect) => {
+          const cells: string[] = [];
+          const minX = Math.floor(bounds.left / cellSize);
+          const maxX = Math.floor(bounds.right / cellSize);
+          const minY = Math.floor(bounds.top / cellSize);
+          const maxY = Math.floor(bounds.bottom / cellSize);
+          for (let x = minX; x <= maxX; x += 1) for (let y = minY; y <= maxY; y += 1) cells.push(`${x}:${y}`);
+          return cells;
+        };
+        const addToGrid = (grid: Map<string, DOMRect[]>, bounds: DOMRect) => {
+          for (const cell of cellsFor(bounds)) grid.set(cell, [...(grid.get(cell) ?? []), bounds]);
+        };
+        const intersects = (left: DOMRect, right: DOMRect) => left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
+        const markerGrid = new Map<string, DOMRect[]>();
+        for (const bounds of markerBounds) addToGrid(markerGrid, bounds);
+        const labelGrid = new Map<string, DOMRect[]>();
+        const hasCollision = (grid: Map<string, DOMRect[]>, bounds: DOMRect) => {
+          const candidates = new Set<DOMRect>();
+          for (const cell of cellsFor(bounds)) for (const item of grid.get(cell) ?? []) candidates.add(item);
+          for (const candidate of candidates) if (intersects(bounds, candidate)) return true;
+          return false;
+        };
+        const labelsToPlace = codeLabelsEnabled ? [...visibleMarkers].sort((left, right) => {
           const leftPrefix = left.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true';
           const rightPrefix = right.getTooltip()?.getElement()?.dataset.mapPrefixLabel === 'true';
           if (leftPrefix !== rightPrefix) return Number(rightPrefix) - Number(leftPrefix);
-          if (zoomLevel !== 7) return 0;
-          const leftPoint = map.latLngToContainerPoint(left.getLatLng());
-          const rightPoint = map.latLngToContainerPoint(right.getLatLng());
+          if (zoomLevel < 7) return 0;
+          const leftPoint = markerPoints.get(left)!;
+          const rightPoint = markerPoints.get(right)!;
           return leftPoint.y - rightPoint.y || leftPoint.x - rightPoint.x;
-        });
+        }) : [];
         for (const marker of labelsToPlace) {
           const element = marker.getTooltip()?.getElement();
-          if (!element || getComputedStyle(element).display === 'none' || element.style.visibility === 'hidden') continue;
+          if (!element || element.style.visibility === 'hidden') continue;
           const base = element.getBoundingClientRect();
           const isPrefixGroup = element.dataset.mapPrefixGroup === 'true';
           const candidates: Array<[number, number]> = [[0, 0]];
-          if (zoomLevel === 7) {
-            // Keep level-seven codes anchored to their systems; only non-overlapping labels survive.
+          if (zoomLevel >= 7) {
+            // Keep full system codes anchored to their own node; hide labels that cannot fit here.
           } else if (isPrefixGroup) {
             const maxX = Math.min(84, mapBounds.width * 0.08);
             const maxY = Math.min(60, mapBounds.height * 0.08);
@@ -908,14 +938,15 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
           for (const [dx, dy] of candidates) {
             const bounds = new DOMRect(base.left + dx, base.top + dy, base.width, base.height);
             const insideMap = bounds.left >= mapBounds.left + 2 && bounds.right <= mapBounds.right - 2 && bounds.top >= mapBounds.top + 2 && bounds.bottom <= mapBounds.bottom - 2;
-            const overlapsLabel = placed.some((other) => bounds.left < other.right + gap && bounds.right + gap > other.left && bounds.top < other.bottom + gap && bounds.bottom + gap > other.top);
-            const overlapsPin = markerBounds.some((pin) => bounds.left < pin.bounds.right && bounds.right > pin.bounds.left && bounds.top < pin.bounds.bottom && bounds.bottom > pin.bounds.top);
+            const expandedBounds = new DOMRect(bounds.left - gap, bounds.top - gap, bounds.width + gap * 2, bounds.height + gap * 2);
+            const overlapsLabel = hasCollision(labelGrid, expandedBounds);
+            const overlapsPin = hasCollision(markerGrid, bounds);
             if (insideMap && !overlapsLabel && !overlapsPin) { selected = [dx, dy]; break; }
           }
           if (!selected) { element.style.visibility = 'hidden'; continue; }
           element.style.marginLeft = `${selected[0]}px`;
           element.style.marginTop = `${selected[1]}px`;
-          placed.push(element.getBoundingClientRect());
+          addToGrid(labelGrid, new DOMRect(base.left + selected[0], base.top + selected[1], base.width, base.height));
         }
       };
       scheduleLabelLayout = () => {
@@ -960,7 +991,7 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       if (scheduleLabelLayout) map.off('zoomend moveend resize', scheduleLabelLayout);
       if (labelLayoutFrame) window.cancelAnimationFrame(labelLayoutFrame);
     };
-  }, [mapReady, mapSystems, t, popupLabels, province, provinceBoundary, focusProvince, canManage, mapSourceFilterActive, mapFilterSource, showMapIncidents, normalizedMapSearchQuery]);
+  }, [mapReady, mapSystems, t, popupLabels, province, provinceBoundary, focusProvince, canManage, mapSourceFilterActive, mapFilterSource, showMapIncidents, normalizedMapSearchQuery, roadCodeColors]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
@@ -1015,15 +1046,55 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
   }, []);
 
   useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(roadCodeColorStorageKey);
+      const parsed = stored ? JSON.parse(stored) as Record<string, unknown> : {};
+      const safeColors = Object.fromEntries(Object.entries(parsed).filter(([code, color]) => /^\d{3}$/.test(code) && typeof color === 'string' && /^#[\da-f]{6}$/i.test(color)));
+      setRoadCodeColors(safeColors as Record<string, string>);
+    } catch {
+      setRoadCodeColors({});
+    } finally {
+      setRoadCodeColorsLoaded(true);
+    }
+  }, [roadCodeColorStorageKey]);
+
+  useEffect(() => {
+    if (!roadCodeColorsLoaded) return;
+    try { window.localStorage.setItem(roadCodeColorStorageKey, JSON.stringify(roadCodeColors)); } catch { /* Keep the map usable when browser storage is unavailable. */ }
+  }, [roadCodeColorStorageKey, roadCodeColors, roadCodeColorsLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const hasRoadCodeWindow = roadCodeLegendOpen || roadCodeManagerOpen || Boolean(selectedRoadCode) || Boolean(editingRoadCode);
+    if (hasRoadCodeWindow) map.scrollWheelZoom.disable();
+    else map.scrollWheelZoom.enable();
+    return () => { map.scrollWheelZoom.enable(); };
+  }, [mapReady, roadCodeLegendOpen, roadCodeManagerOpen, selectedRoadCode, editingRoadCode]);
+
+  useEffect(() => {
     if (!roadCodeLegendOpen) return;
     const closeOnViewportChange = () => { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); };
     window.addEventListener('resize', closeOnViewportChange);
-    window.addEventListener('scroll', closeOnViewportChange, true);
+    window.addEventListener('scroll', closeOnViewportChange);
     return () => {
       window.removeEventListener('resize', closeOnViewportChange);
-      window.removeEventListener('scroll', closeOnViewportChange, true);
+      window.removeEventListener('scroll', closeOnViewportChange);
     };
   }, [roadCodeLegendOpen]);
+
+  const saveRoadCodeColor = (code: string, color: string) => {
+    if (!/^\d{3}$/.test(code) || !/^#[\da-f]{6}$/i.test(color)) return;
+    setRoadCodeColors((current) => ({ ...current, [code]: color }));
+  };
+
+  const resetRoadCodeColor = (code: string) => {
+    setRoadCodeColors((current) => {
+      const next = { ...current };
+      delete next[code];
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!routeSystem) return;
@@ -1048,29 +1119,49 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
       {roadCodeToolbarTarget && createPortal(<button ref={roadCodeButtonRef} type="button" aria-expanded={roadCodeLegendOpen} aria-controls="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} title={t('rahcomRoadCodeDetails')} onClick={() => {
         if (roadCodeLegendOpen) { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); return; }
         const bounds = roadCodeButtonRef.current?.getBoundingClientRect();
-        if (bounds) setRoadCodeLegendPosition({ top: bounds.bottom + 8, right: Math.max(8, window.innerWidth - bounds.right) });
+        if (bounds) setRoadCodeLegendPosition({ top: Math.max(8, Math.min(bounds.bottom + 8, window.innerHeight - Math.min(560, window.innerHeight * 0.72) - 8)), right: Math.max(8, window.innerWidth - bounds.right) });
         setRoadCodeLegendOpen(true);
       }} className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors ${roadCodeLegendOpen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:bg-muted'}`}>
         <Route size={18} aria-hidden="true" />
       </button>, roadCodeToolbarTarget)}
-      {roadCodeLegendOpen && roadCodeLegendPosition && createPortal(<section id="rahcom-map-road-code-legend" aria-label={t('rahcomRoadCodeDetails')} dir="rtl" style={{ position: 'fixed', top: roadCodeLegendPosition.top, right: roadCodeLegendPosition.right }} className="z-[1200] w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl">
-          <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-            <div className="min-w-0">
-              <h2 className="truncate text-sm font-semibold">{t('rahcomRoadCodeDetails')}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{t('rahcomRoadCode')}: {roadCodeLegend.length}</p>
-            </div>
-            <button type="button" aria-label={t('closeSidebar')} onClick={() => { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} aria-hidden="true" /></button>
-          </header>
-          <div className="max-h-64 overflow-y-auto p-1.5">
-            {roadCodeLegend.length ? roadCodeLegend.map(({ code, count, color }) => <button key={code} type="button" onClick={() => { setSelectedRoadCode(code); setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-muted">
-              <span className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                <bdi dir="ltr" className="font-mono font-semibold" style={{ color }}>{code}</bdi>
-              </span>
-              <span className="shrink-0 text-xs text-muted-foreground">{count.toLocaleString(locale)} {t('rahcomSystemsCount')}</span>
-            </button>) : <p className="px-2.5 py-3 text-xs text-muted-foreground">{t('rahcomSystemsCount')}: 0</p>}
-          </div>
-        </section>, document.body)}
+      {roadCodeLegendOpen && roadCodeLegendPosition && createPortal(<RoadCodeWindow
+        entries={roadCodeLegend}
+        position={roadCodeLegendPosition}
+        title={t('rahcomRoadCodeDetails')}
+        subtitle={t('rahcomRoadCode')}
+        systemsLabel={t('rahcomSystemsCount')}
+        closeLabel={t('closeSidebar')}
+        editColorsLabel={locale === 'fa' ? 'مدیریت رنگ‌ها' : 'Manage colors'}
+        onSelect={(code) => { setSelectedRoadCode(code); setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }}
+        onEdit={(code) => { if (code) setEditingRoadCode(code); else { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); setRoadCodeManagerOpen(true); } }}
+        onClose={() => { setRoadCodeLegendOpen(false); setRoadCodeLegendPosition(null); }}
+        onWheelZoom={(enabled) => {
+          if (enabled && (roadCodeManagerOpen || selectedRoadCode || editingRoadCode)) return;
+          if (enabled) mapRef.current?.scrollWheelZoom.enable(); else mapRef.current?.scrollWheelZoom.disable();
+        }}
+      />, document.body)}
+      {roadCodeManagerOpen && createPortal(<RoadCodeDetailsEdit
+        entries={roadCodeLegend}
+        title={locale === 'fa' ? 'مدیریت پالت رنگ کدهای جاده' : 'Road code color palette'}
+        subtitle={t('rahcomRoadCode')}
+        systemsLabel={t('rahcomSystemsCount')}
+        editLabel={locale === 'fa' ? 'ویرایش رنگ' : 'Edit color'}
+        closeLabel={t('closeSidebar')}
+        onEdit={(code) => setEditingRoadCode(code)}
+        onClose={() => setRoadCodeManagerOpen(false)}
+      />, document.body)}
+      {selectedRoadCode ? createPortal(<RoadCodeDetails code={selectedRoadCode} color={roadCodeColors[selectedRoadCode] ?? defaultRoadCodeColor(selectedRoadCode)} systems={selectedRoadSystems} title={t('rahcomRoadCodeDetails')} systemsLabel={t('rahcomSystemsCount')} editLabel={locale === 'fa' ? 'ویرایش رنگ' : 'Edit color'} closeLabel={t('closeSidebar')} onEdit={() => setEditingRoadCode(selectedRoadCode)} onClose={() => setSelectedRoadCode('')} />, document.body) : null}
+      {editingRoadCode ? createPortal(<RoadCodeEdit
+        code={editingRoadCode}
+        color={roadCodeColors[editingRoadCode] ?? defaultRoadCodeColor(editingRoadCode)}
+        title={`${locale === 'fa' ? 'رنگ کد جاده' : 'Road code color'} ${editingRoadCode}`}
+        saveLabel={locale === 'fa' ? 'ذخیره' : 'Save'}
+        resetLabel={locale === 'fa' ? 'بازگردانی رنگ پیش‌فرض' : 'Reset color'}
+        closeLabel={t('closeSidebar')}
+        onSave={(color) => { saveRoadCodeColor(editingRoadCode, color); setEditingRoadCode(''); }}
+        onReset={() => resetRoadCodeColor(editingRoadCode)}
+        onClose={() => setEditingRoadCode('')}
+      />, document.body) : null}
       {routeSystem ? <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-transparent p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setRouteSystem(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="rahcom-map-route-title" className="w-full max-w-xs rounded-2xl border border-border bg-card p-3 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
@@ -1096,7 +1187,6 @@ export function OpenStreetMap({ focusProvince, canManage = false, mapSearchQuery
           <div className="min-h-0 overflow-y-auto p-4 sm:p-6"><RahcomSystemHistory system={historySystem} /></div>
         </section>
       </div>, document.body) : null}
-      {selectedRoadCode ? <RoadCodeDetail code={selectedRoadCode} systems={selectedRoadSystems} title={t('rahcomRoadCodeDetails')} systemsLabel={t('rahcomSystemsCount')} closeLabel={t('closeSidebar')} onClose={() => setSelectedRoadCode('')} /> : null}
     </div>
   );
 }

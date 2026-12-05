@@ -4,7 +4,7 @@ import { RahcomTagIcon, RahcomToolbar } from '@/components/windows/toolbar';
 import { animateRahcomTableChange, RahcomTable, RahcomTableFrame } from '@/components/windows/table';
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardList, Download, LoaderCircle, Save } from 'lucide-react';
+import { ClipboardList, CloudDownload, Download, LoaderCircle, Save } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { usePreferences } from '@/components/providers/preferences-provider';
@@ -13,6 +13,7 @@ import { iranProvinces, rahcomApi, type RahcomSolarSnapshot, type RahcomSystem, 
 import { filterRahcomLtePairs, normalizeRahcomSolarEquipmentColumn, parseRahcomSolarList as parseList, RAHCOM_SOLAR_EQUIPMENT_COLUMNS, rahcomLongOutageReasonLabel, tehranDateKey, type RahcomSolarEntry as Entry } from '@/lib/api/rahcom/solar-status';
 import { useRahcomDate } from '@/app/(workspace)/rahcom/_shared/rahcom-date';
 import { RahcomInfoHeader, RahcomRowInfo } from '@/app/(workspace)/rahcom/_shared/rahcom-row-info';
+import { readSolarStatusListsFromExtension } from '@/lib/rahcom/mission-crm-extension';
 
 const emptyTrafficHeaders: string[] = [];
 const defaultEquipment = [...RAHCOM_SOLAR_EQUIPMENT_COLUMNS];
@@ -464,6 +465,8 @@ export function RahcomSolarDaily({ formOpen, onFormOpenChange, selectedProvince,
   const [trafficSnapshot, setTrafficSnapshot] = useState<RahcomTrafficSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [readingExtension, setReadingExtension] = useState(false);
+  const [extensionMessage, setExtensionMessage] = useState('');
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const entries = useMemo(() => [...parseList(downText, 'down'), ...parseList(unreachableText, 'unreachable')], [downText, unreachableText]);
@@ -578,9 +581,51 @@ export function RahcomSolarDaily({ formOpen, onFormOpenChange, selectedProvince,
     setError('');
   }
 
+  async function fillFromExtension() {
+    if (!snapshotProvince) { setError(t('solarChooseProvinceFromHeader')); return; }
+    setReadingExtension(true);
+    setError('');
+    setExtensionMessage(t('solarExtensionLoading'));
+    try {
+      const result = await readSolarStatusListsFromExtension();
+      if (result.status !== 'ready') {
+        const key = result.status === 'tabs-not-connected' ? 'solarExtensionNotConnected'
+          : result.status === 'solar-login-required' ? 'solarExtensionLoginRequired'
+            : result.status === 'reload-required' ? 'solarExtensionReloadPages'
+              : result.status === 'no-devices' ? 'solarExtensionNoDevices'
+                : 'solarExtensionUnavailable';
+        setExtensionMessage('');
+        setError(t(key));
+        return;
+      }
+      if (result.province !== snapshotProvince) {
+        setExtensionMessage('');
+        setError(t('solarExtensionWrongProvince'));
+        return;
+      }
+      const downDevices = result.devices.filter((device) => device.status === 'Down');
+      const unreachableDevices = result.devices.filter((device) => device.status === 'Unreachable');
+      const formatDevice = (device: typeof result.devices[number]) => `Rahcom (${device.name})(${device.displayId || device.nodeId})(${device.ip})`;
+      setDownText(['Down', ...downDevices.map(formatDevice)].join('\n'));
+      setUnreachableText(['Unreachable', ...unreachableDevices.map(formatDevice)].join('\n'));
+      const discoveredEquipment = result.devices.map((device) => device.name.match(/^([A-Z]+-\d+)(?:-|$)/i)?.[1])
+        .filter((equipment): equipment is string => Boolean(equipment))
+        .map(normalizeRahcomSolarEquipmentColumn)
+        .filter((equipment): equipment is typeof RAHCOM_SOLAR_EQUIPMENT_COLUMNS[number] => equipment !== null);
+      setSelectedEquipment((current) => [...new Set([...current, ...discoveredEquipment])]);
+      setExtensionMessage(t('solarExtensionFilled'));
+    } catch {
+      setExtensionMessage('');
+      setError(t('solarExtensionUnavailable'));
+    } finally {
+      setReadingExtension(false);
+    }
+  }
+
   return <section className="flex h-full min-h-0 flex-1 flex-col gap-5">
     {formOpen && canManage && <>
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{t(editingSnapshotId ? 'solarEditSnapshot' : 'solarAddSnapshot')}</h2><button type="button" onClick={() => void fillDemoData()} disabled={saving || loading || !canManage} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"><ClipboardList size={16} />{t('solarFillDemoData')}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{t(editingSnapshotId ? 'solarEditSnapshot' : 'solarAddSnapshot')}</h2><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => void fillDemoData()} disabled={saving || loading || readingExtension || !canManage} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"><ClipboardList size={16} />{t('solarFillDemoData')}</button><button type="button" onClick={() => void fillFromExtension()} disabled={saving || readingExtension || !canManage} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50">{readingExtension ? <LoaderCircle size={16} className="animate-spin" /> : <CloudDownload size={16} />}{t('solarFillFromExtension')}</button></div></div>
+    {extensionMessage && <p role="status" className="text-sm text-muted-foreground">{extensionMessage}</p>}
     <div className="grid gap-4 md:grid-cols-2">
       <label className="space-y-2 rounded-2xl border border-border bg-card p-4"><span className="block font-semibold">{t('solarDownList')}</span><textarea value={downText} onChange={(e) => setDownText(e.target.value)} placeholder={'DOWN\nRahcom (LTE-1-...) (...) (...)'} className="min-h-48 w-full rounded-xl border border-border bg-background p-3 font-mono text-sm" dir="auto" /></label>
       <label className="space-y-2 rounded-2xl border border-border bg-card p-4"><span className="block font-semibold">{t('solarUnreachableList')}</span><textarea value={unreachableText} onChange={(e) => setUnreachableText(e.target.value)} placeholder={'Unreachable\nRahcom (CAM-1-...) (...) (...)'} className="min-h-48 w-full rounded-xl border border-border bg-background p-3 font-mono text-sm" dir="auto" /></label>

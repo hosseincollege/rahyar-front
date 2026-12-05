@@ -26,6 +26,16 @@ export type { RahcomElectricityDetail } from '@/components/windows/electricity';
 export type { RahcomInfoField } from '@/components/windows/information';
 
 type PopupPosition = { top: number; left: number; maxWidth: number; maxHeight: number };
+const missionCrmFieldNames: Record<string, string> = {
+  requestType: 'نوع درخواست', manager: 'مدیر', description: 'توضیحات', user: 'کاربر', missionField: 'زمینه مأموریت',
+  startDate: 'شروع مأموریت', startTime: 'ساعت شروع', endDate: 'پایان مأموریت', endTime: 'ساعت پایان',
+  originProvince: 'استان مبدأ', originCity: 'شهر مبدأ', destinationProvince: 'استان مقصد', destinationCity: 'شهر مقصد',
+  supervisor: 'سرپرست دفتر استان', operationsExpert: 'کارشناس عملیات استان', jobDescription: 'توضیحات شغلی',
+  distance: 'مسافت', travelCost: 'هزینه سفر', radius: 'شعاع مأموریت', perDiem: 'حق مأموریت',
+  fourGTransfer: 'هزینه نصب 4G', transportCost: 'هزینه حمل‌ونقل', accommodationCost: 'هزینه اقامت', vehicle: 'وسیله نقلیه',
+  companions: 'نفرات همراه', nodes: 'نودها',
+};
+const missionCrmFieldList = (fields: string[]) => fields.map((field) => missionCrmFieldNames[field] ?? field).join('، ');
 type RowInfoPopup = { title: string; systemCode: string; fields: RahcomInfoField[]; position: PopupPosition; trigger: HTMLButtonElement; system?: RahcomSystem | null; onEdit?: () => void; onSaveEdit?: (value: string) => void; onShowAttachments?: () => void; onSaveMission?: (fields: RahcomMissionPopupField[]) => Promise<void>; onTransferMission?: (handoffId: string, missionKey: string, retryPending?: boolean) => Promise<MissionCrmTransferResult>; onCaptureMissionNumber?: (handoffId: string) => Promise<MissionCrmNumberCaptureResult>; onCompleteMissionHandoff?: (handoffId: string) => Promise<boolean>; missionPeople?: string[]; missionKey?: string; editValue?: string; electricityDetails?: RahcomElectricityDetail[]; previewBeforeCopy?: boolean; kind?: 'site' | 'mission' };
 
 function getWorkspaceMainBounds() {
@@ -149,7 +159,7 @@ export function RahcomRowInfoHost() {
   const axisLabel = 'محور:';
   const visibleFields = popup.system
     ? [{ label: axisLabel, value: `${popup.system.announcedAxis || '\u2014'}${popup.system.axisCode ? ` (${popup.system.axisCode})` : ''}` }].filter((field) => field.value.trim() && field.value !== '\u2014')
-    : popup.fields.filter((field) => field.value.trim() !== '');
+    : popup.kind === 'mission' ? popup.fields : popup.fields.filter((field) => field.value.trim() !== '');
   const canonicalCode = popup.system?.systemCode || popup.systemCode;
   const canonicalTitle = popup.system?.systemName || popup.title;
   const saveSiteType = () => {
@@ -209,7 +219,7 @@ export function RahcomRowInfoHost() {
         ? { status: 'extension-reload-required' as const }
         : transferResult;
       setMissionTransferResult(result);
-      const reusableHandoffId = result.status === 'filled' || result.status === 'no-fields'
+      const reusableHandoffId = result.status === 'filled'
         ? handoffId
         : result.status === 'pending-number' && result.missionMatches ? result.handoffId ?? '' : '';
       setMissionHandoffId(reusableHandoffId);
@@ -413,14 +423,17 @@ export function RahcomRowInfoHost() {
             'pending-number': 'missionCrmNumberPending',
             'extension-reload-required': 'missionCrmExtensionReloadRequired',
           } as const)[missionTransferResult.status])}</p>
+          {missionTransferResult.filledFields?.length ? <p className="text-muted-foreground">پرشده: {missionCrmFieldList(missionTransferResult.filledFields)}</p> : null}
+          {missionTransferResult.skippedFields?.length ? <p className="text-destructive">در CRM پیدا یا پذیرفته نشد: {missionCrmFieldList(missionTransferResult.skippedFields)}</p> : null}
+          {missionTransferResult.missingDataFields?.length ? <p className="text-muted-foreground">در اطلاعات این ردیف مقدار ندارد: {missionCrmFieldList(missionTransferResult.missingDataFields)}</p> : null}
           {pendingRecoveryHandoffId && <button type="button" onClick={() => void captureMissionNumber(pendingRecoveryHandoffId)} disabled={missionNumberCaptureBusy} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmCaptureNumber')}</button>}
           {missionTransferResult.status === 'existing-number' && popup.onCaptureMissionNumber && <button type="button" onClick={() => void captureMissionNumber('')} disabled={missionNumberCaptureBusy} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmCaptureNumber')}</button>}
-          {['filled', 'no-fields', 'pending-number', 'existing-number'].includes(missionTransferResult.status) && <div className="flex gap-2 pt-1">
+          {['filled', 'pending-number', 'existing-number'].includes(missionTransferResult.status) && <div className="flex gap-2 pt-1">
             <input value={manualMissionNumber} onChange={(event) => setManualMissionNumber(event.target.value)} inputMode="text" autoComplete="off" aria-label={uiMessage(locale, 'missionCrmEnterNumber')} placeholder={uiMessage(locale, 'missionCrmEnterNumber')} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground" />
             <button type="button" onClick={stageManualMissionNumber} disabled={!manualMissionNumber.trim()} className="rounded-md border border-primary/40 px-2 py-1 text-xs font-medium text-primary disabled:opacity-50">{uiMessage(locale, 'missionCrmUseNumber')}</button>
           </div>}
           {['pending-number', 'extension-reload-required', 'existing-number'].includes(missionTransferResult.status) && <button type="button" onClick={() => void transferMission(true)} disabled={missionTransferBusy} className="rounded-md border border-destructive/40 px-2 py-1 text-xs font-medium text-destructive disabled:opacity-50">{uiMessage(locale, 'missionCrmRetryTransfer')}</button>}
-          {missionTransferResult.manualFields?.length ? <p className="text-muted-foreground">{uiMessage(locale, 'missionCrmTransferManualFields')}</p> : null}
+          {missionTransferResult.manualFields?.length ? <p className="text-muted-foreground">CRM هنوز باید دستی تکمیل شود: {missionCrmFieldList(missionTransferResult.manualFields)}</p> : null}
         </div>}
         {missionNumberCaptureBusy && <p role="status" className="mt-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">{uiMessage(locale, 'missionCrmTransferWorking')}</p>}
         {missionNumberCaptureStatus && <div role="status" className="mt-2 space-y-1 rounded-lg border border-border bg-background px-3 py-2 text-xs leading-5 text-foreground">

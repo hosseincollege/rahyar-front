@@ -15,6 +15,7 @@ import { MissionQuickActions, type MissionEntryMode } from './mission-quick-acti
 import { loadOrganizationModuleVisibility } from '@/lib/module-visibility';
 import { isReducedEdition } from '@/lib/product-edition';
 import { uiMessage } from '@/lib/ui-messages';
+import { APP_VERSION } from '@/lib/app-version';
 import { getCharcoalShellStyle } from '@/components/windows/charcoal-shell';
 import { ACCESS_TOKEN_KEY, AUTH_USER_STORAGE_KEY } from '@/lib/api-client';
 
@@ -52,7 +53,6 @@ function saveSidebarPreference(key: string, value: boolean) {
     console.warn('Could not save sidebar preference:', error);
   }
 }
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0';
 const APP_BUILD_DATE = process.env.NEXT_PUBLIC_APP_BUILD_DATE ?? '2026-11-05';
 
 interface AppShellProps {

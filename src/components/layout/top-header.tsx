@@ -627,7 +627,11 @@ export function TopHeader({
           <button
             id="user-profile-header-btn"
             type="button"
-            onClick={() => setIsAccountMenuOpen((open) => !open)}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setIsAccountMenuOpen((open) => !open);
+            }}
             aria-label={message('viewProfile')}
             aria-haspopup="menu"
             aria-expanded={isAccountMenuOpen}
@@ -734,7 +738,7 @@ export function TopHeader({
           <span
             className="hidden max-w-[min(24vw,15rem)] flex-col items-center text-center sm:flex font-black tracking-tight text-[var(--foreground)]"
           >
-            <span dir="auto" className="rahcom-header-brand__name w-full truncate transition-colors" style={{ fontSize: english ? '0.8rem' : '0.95rem' }}>{organizationBranding?.name || 'رهیار'}</span>
+            <span dir="auto" className="rahcom-header-brand__name w-full truncate transition-colors" style={{ fontSize: english ? '0.8rem' : '0.95rem' }}>{organizationBranding?.name === 'مدیر سیستم' ? 'های وب' : organizationBranding?.name || 'رهیار'}</span>
             <span dir="ltr" className="rahcom-header-brand__latin-name text-[11px] font-bold tracking-wide text-[var(--foreground)] transition-colors">Rahyar</span>
           </span>
 

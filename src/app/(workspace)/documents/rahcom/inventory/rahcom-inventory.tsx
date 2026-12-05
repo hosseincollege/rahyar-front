@@ -14,6 +14,8 @@ import { tehranDateKey } from '@/lib/api/rahcom/solar-status';
 import { uiMessage } from '@/lib/ui-messages';
 import { useBackupActionsPreference } from '@/components/windows/use-backup-actions-preference';
 import { getAccessToken } from '@/lib/api-client';
+import { developmentApi } from '@/lib/api/development-api';
+import { saveProvinceWorkbookBackup } from '@/lib/api/province-workbook-backup';
 
 export function RahcomInventory({ selectedProvince, canManage }: { selectedProvince: string; canManage: boolean }) {
   const { locale } = usePreferences();
@@ -123,7 +125,11 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
       setRequests((current) => current.map((item) => item.id === updated.id ? updated : item));
     } catch { setError('ثبت مرحلهٔ درخواست انجام نشد.'); }
   };
-  const downloadRequestBackup = () => {
+  const downloadRequestBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+    await developmentApi.createModuleBackup('inventory');
     const workbook = XLSX.utils.book_new();
     const requestRows = requests.map((request) => [request.referenceNumber, request.province, request.requestedAtText, request.requestDescription, request.status, request.deliveryDate ?? '', request.deliveryNote ?? '', request.consumptionDate ?? '', request.consumptionNote ?? '']);
     const requestSheet = XLSX.utils.aoa_to_sheet([['شماره درخواست','استان','تاریخ ثبت','شرح درخواست','وضعیت','تاریخ تحویل','یادداشت تحویل','تاریخ مصرف/نصب','یادداشت مصرف/محل نصب'], ...requestRows]);
@@ -131,7 +137,12 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
     XLSX.utils.book_append_sheet(workbook, requestSheet, 'درخواست‌ها');
     const itemRows = requests.flatMap((request) => request.items.map((item, index) => [request.referenceNumber,item.name,item.code ?? '',item.quantity ?? '',item.unit ?? '',item.supplyType ?? '',item.note ?? '',request.deliveredItems?.[index]?.quantity ?? '',request.deliveryDate ?? '',request.consumedItems?.[index]?.quantity ?? '',request.consumptionDate ?? '',request.consumptionNote ?? '']));
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['شماره درخواست','شرح قلم','کد کالا','تعداد درخواستی','واحد','نوع تامین','توضیح درخواست','تعداد تحویلی','تاریخ تحویل','تعداد مصرف‌شده','تاریخ مصرف/نصب','یادداشت مصرف/محل نصب'], ...itemRows]), 'اقلام');
-    XLSX.writeFile(workbook, 'ESF-inventory-requests.xlsx');
+    await saveProvinceWorkbookBackup('inventory', workbook);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : uiMessage(locale, 'rahcomInventoryLoadFailed'));
+    } finally {
+      setBackupBusy(false);
+    }
   };
   const restoreRequestBackup = async () => {
     if (backupBusy || loading || selectedProvince !== 'isfahan' || !canManage) return;
@@ -192,7 +203,7 @@ export function RahcomInventory({ selectedProvince, canManage }: { selectedProvi
       wrap={{ label: uiMessage(locale, 'rahcomWrapLongTableText'), singleLineLabel: uiMessage(locale, 'rahcomKeepTableTextSingleLine'), pressed: wrapTableText, onToggle: () => setWrapTableText((value) => !value) }}
       download={{ label: uiMessage(locale, 'solarDownloadExcel'), onClick: downloadInventory, disabled: filtered.length === 0 }}
       search={{ value: query, onChange: setQuery, placeholder: uiMessage(locale, 'rahcomInventorySearch'), label: uiMessage(locale, 'rahcomInventory') }}
-      backup={canManage && selectedProvince === 'isfahan' ? { open: backupActionsOpen, onToggle: toggleBackupActions, label: uiMessage(locale, 'rahcomSaveSystemsBackup'), controlsId: 'inventory-backup-actions', save: { label: uiMessage(locale, 'rahcomSaveSystemsBackup'), onClick: downloadRequestBackup, disabled: requests.length === 0, busy: backupBusy }, restore: { label: uiMessage(locale, 'rahcomRestoreSystemsBackup'), onClick: () => void restoreRequestBackup(), disabled: loading || backupBusy, busy: backupBusy } } : undefined}
+      backup={canManage && selectedProvince === 'isfahan' ? { open: backupActionsOpen, onToggle: toggleBackupActions, label: uiMessage(locale, 'rahcomSaveSystemsBackup'), controlsId: 'inventory-backup-actions', save: { label: uiMessage(locale, 'rahcomSaveSystemsBackup'), onClick: downloadRequestBackup, disabled: loading || (requests.length === 0 && entries.length === 0), busy: backupBusy }, restore: { label: uiMessage(locale, 'rahcomRestoreSystemsBackup'), onClick: () => void restoreRequestBackup(), disabled: loading || backupBusy, busy: backupBusy } } : undefined}
     />
     {error && <p role="alert" className="shrink-0 rounded-xl border border-destructive/30 bg-card p-3 text-sm text-destructive">{error}</p>}
     {open && <form onSubmit={(e) => void submit(e)} className="grid shrink-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-4">

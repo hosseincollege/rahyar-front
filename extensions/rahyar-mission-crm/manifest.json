@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "default_locale": "fa",
   "description": "__MSG_extensionDescription__",
   "icons": {
@@ -41,7 +41,7 @@
       "js": [
         "content.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_start"
     },
     {
       "matches": [
